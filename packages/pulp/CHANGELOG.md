@@ -4,6 +4,14 @@ All notable changes to `mapsight/pulp` are documented here.
 
 ## Unreleased
 
+### Added
+
+- Add `File::isPathBacked()`, `File::hasStringContent()`, `File::getContentPath()`, and `File::setContentPath()` so streaming handlers can swap temporary backing files without loading contents into memory.
+
+### Changed
+
+- Write files atomically in `Pulp::dest()` via a unique temporary file in the destination directory followed by `rename()`, cleaning up temporary files on failure and streaming path-backed `File` instances in chunks. When `flush => true` is set, local files are also `fsync()`ed before renaming.
+
 ## 1.4.0 - 2026-11-20
 
 ### Added

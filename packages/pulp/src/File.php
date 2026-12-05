@@ -59,6 +59,43 @@ class File
         return $file;
     }
 
+    public function isPathBacked(): bool
+    {
+        return !array_key_exists('content', $this->___data) && $this->___contentPath !== null;
+    }
+
+    public function hasStringContent(): bool
+    {
+        return array_key_exists('content', $this->___data) && is_string($this->___data['content']);
+    }
+
+    public function getContentPath(): ?string
+    {
+        return $this->isPathBacked() ? $this->___contentPath : null;
+    }
+
+    /**
+     * Replace this file's backing content with a path on disk without loading it into memory.
+     *
+     * @param bool $unlinkOnDestruct Remove `$path` when the last File that shares
+     *        it is released, including clones.
+     */
+    public function setContentPath(string $path, bool $unlinkOnDestruct = false): void
+    {
+        if (!is_file($path) || !is_readable($path)) {
+            throw new RuntimeException('Unable to load file "' . $path . '"');
+        }
+
+        unset($this->___data['content']);
+        $this->___contentPath = $path;
+        $this->___tempPath = $unlinkOnDestruct ? new SharedTempPath($path) : null;
+
+        $stats = @stat($path);
+        if ($stats !== false) {
+            $this->___data['stats'] = $stats;
+        }
+    }
+
     /**
      * @return resource
      */
@@ -112,6 +149,11 @@ class File
 
     public function __set(string $key, mixed $value)
     {
+        if ($key === 'content') {
+            $this->___contentPath = null;
+            $this->___tempPath = null;
+        }
+
         $this->___data[$key] = $value;
     }
 
