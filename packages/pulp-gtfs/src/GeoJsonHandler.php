@@ -46,7 +46,8 @@ class GeoJsonHandler extends AbstractHandler
             $this->cp->sourceName ?? 'GTFS',
             $this->cp->documentationUrl,
             $this->cp->publicSourceUrl,
-            $this->fallbackLineStringsFromStops()
+            $this->fallbackLineStringsFromStops(),
+            $this->stopDirections()
         );
 
         $file = new File('gtfs-' . $type . '.geojson');
@@ -88,7 +89,8 @@ class GeoJsonHandler extends AbstractHandler
 
             $files[self::DEFAULT_FILES[$gtfsName]] = $file;
         }
-        if ($needsLines && isset($this->filesByGtfsName['shapes'])) {
+        $usesShapes = $needsLines || $this->stopDirections() !== false;
+        if ($usesShapes && isset($this->filesByGtfsName['shapes'])) {
             $files[self::DEFAULT_FILES['shapes']] = $this->filesByGtfsName['shapes'];
         }
 
@@ -98,5 +100,12 @@ class GeoJsonHandler extends AbstractHandler
     private function fallbackLineStringsFromStops(): bool
     {
         return (bool)($this->cp->options['fallbackLineStringsFromStops'] ?? false);
+    }
+
+    private function stopDirections(): bool|array
+    {
+        $stopDirections = $this->cp->options['stopDirections'] ?? false;
+
+        return is_array($stopDirections) ? $stopDirections : (bool) $stopDirections;
     }
 }

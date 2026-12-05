@@ -47,7 +47,8 @@ class PulpGTFS
             $sourceName,
             $documentationUrl,
             $publicSourceUrl,
-            (bool)($options['fallbackLineStringsFromStops'] ?? false)
+            (bool)($options['fallbackLineStringsFromStops'] ?? false),
+            $options['stopDirections'] ?? false
         );
     }
 }
