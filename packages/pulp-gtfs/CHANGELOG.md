@@ -4,6 +4,11 @@ All notable changes to `mapsight/pulp-gtfs` are documented here.
 
 ## Unreleased
 
+### Added
+
+- Add opt-in `stopDirections` option that adds point-aligned `stopDirectionLabels`, `stopDirectionBearings`, `stopDirectionBearingSources` and mergeable `stopDirections` summaries to stop features, using headsigns, `direction_id`, trip-weighted circular mean departure bearings and terminus fallbacks.
+- Add `StopDirections::merge()` and `StopDirections::pointAlignedProperties()` for consumers that combine platform points.
+
 ## 1.1.1 - 2026-06-26
 
 ### Changed

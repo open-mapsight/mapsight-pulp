@@ -19,6 +19,7 @@ class GtfsGeoJsonBuilder
         private readonly ?string $documentationUrl = null,
         private readonly ?string $publicSourceUrl = null,
         private readonly bool $fallbackLineStringsFromStops = false,
+        private readonly bool|array $stopDirections = false,
     ) {
     }
 
@@ -63,9 +64,18 @@ class GtfsGeoJsonBuilder
             $stops
         );
 
+        $directionEnricher = $needsStopRoutes ? StopDirectionEnricher::fromOption($this->stopDirections) : null;
+        $stopDirections = $directionEnricher?->collect($gtfs, $stops, $targetTripIds, $routes);
+
         $features = [];
         if ($type === 'stops' || $type === 'combined') {
-            $features = array_merge($features, $this->buildStopFeatures($stops, $stopRoutes, $routes));
+            $features = array_merge($features, $this->buildStopFeatures(
+                $stops,
+                $stopRoutes,
+                $routes,
+                $directionEnricher,
+                $stopDirections ?? []
+            ));
         }
         if ($type === 'lines' || $type === 'combined') {
             $features = array_merge($features, $this->buildLineFeatures(
@@ -237,7 +247,13 @@ class GtfsGeoJsonBuilder
         return [$stopRoutes, $shapeIdsByRoute, $fallbackCoordinatesByRoute];
     }
 
-    private function buildStopFeatures(array $stops, array $stopRoutes, array $routes): array
+    private function buildStopFeatures(
+        array $stops,
+        array $stopRoutes,
+        array $routes,
+        ?StopDirectionEnricher $directionEnricher = null,
+        array $stopDirections = [],
+    ): array
     {
         $features = [];
 
@@ -290,6 +306,10 @@ class GtfsGeoJsonBuilder
             $liveDeparturesUrl = $this->departuresUrl($stopId);
             if ($liveDeparturesUrl !== null) {
                 $properties['departuresUrl'] = $liveDeparturesUrl;
+            }
+
+            if ($directionEnricher !== null) {
+                $properties += $directionEnricher->featureProperties($stopId, $stopDirections[$stopId] ?? null);
             }
 
             $features[] = [
