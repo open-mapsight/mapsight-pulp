@@ -356,14 +356,15 @@ class StopDirectionEnricherTest extends TestCase
             'trips' => [['T1', 'A', '', '', ['LONE']]],
         ];
 
-        $geoJson = $this->builder()->build($this->writeNetwork($network), 'stops');
+        $geoJson = $this->builder(['terminusLabel' => 'Terminus'])->build($this->writeNetwork($network), 'stops');
 
-        foreach (['LONE' => 1, 'IDLE' => 0] as $stopId => $terminating) {
+        foreach (['LONE' => 1, 'IDLE' => 0] as $stopId => $isolated) {
             $properties = $this->feature($geoJson, $stopId)['properties'];
             $this->assertSame([null], $properties['stopDirectionLabels']);
             $this->assertSame([null], $properties['stopDirectionBearings']);
             $this->assertSame(['none'], $properties['stopDirectionBearingSources']);
-            $this->assertSame($terminating, $properties['stopDirections'][0]['terminating']);
+            $this->assertSame(0, $properties['stopDirections'][0]['terminating']);
+            $this->assertSame($isolated, $properties['stopDirections'][0]['isolated']);
             $this->assertNull($properties['stopDirections'][0]['concentration']);
         }
         $this->assertJsonEncodable($geoJson);
@@ -447,6 +448,33 @@ class StopDirectionEnricherTest extends TestCase
         $this->assertSame(['next-stop'], $chord['stopDirectionBearingSources']);
         $this->assertSame([180], $tangent['stopDirectionBearings']);
         $this->assertSame(['shape'], $tangent['stopDirectionBearingSources']);
+    }
+
+    public function testShapeMethodMatchesRepeatedPassesInStopOrder(): void
+    {
+        // The shape leaves the first stop south, turns back on the same track, passes the first
+        // stop again northbound and continues north. The trip starts on the first pass.
+        $start = self::ORIGIN;
+        $turn = GeoBearing::destination($start, 180.0, 120.0);
+        $mid = GeoBearing::destination($start, 0.0, 400.0);
+        $north = GeoBearing::destination($start, 0.0, 1200.0);
+        $network = [
+            'stops' => [
+                ['START', 'Loop Start', $start],
+                ['MID', 'Middle', $mid],
+                ['END', 'North End', $north],
+            ],
+            'routes' => [['A', '1', 0]],
+            'trips' => [['T1', 'A', 'North End', '0', ['START', 'MID', 'END'], [], 'S1']],
+            'shapes' => ['S1' => [$start, $turn, $start, $mid, $north]],
+        ];
+
+        $geoJson = $this->builder(['bearingMethod' => 'shape'])->build($this->writeNetwork($network), 'stops');
+
+        // Shortest run to the next stop alone would pick the second, northbound pass.
+        $this->assertSame([180], $this->feature($geoJson, 'START')['properties']['stopDirectionBearings']);
+        $this->assertSame([0], $this->feature($geoJson, 'MID')['properties']['stopDirectionBearings']);
+        $this->assertSame(['shape'], $this->feature($geoJson, 'MID')['properties']['stopDirectionBearingSources']);
     }
 
     public function testShapeMethodPicksTheRightSideOfAnOutAndBackStreet(): void

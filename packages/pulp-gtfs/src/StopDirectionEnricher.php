@@ -95,6 +95,10 @@ final class StopDirectionEnricher
 
                 if ($next['exists']) {
                     $counts[$stopId]['departures'] = ($counts[$stopId]['departures'] ?? 0) + 1;
+                    $usesShape = $this->options['bearingMethod'] === StopDirections::SOURCE_SHAPE && $meta['shapeId'] !== '';
+                    $previous = $usesShape
+                        ? $this->neighbor($indices, $position, -1, $coordinate, $stopIdsByIndex, $stopInfo)
+                        : ['stopId' => null];
                     [$headsign, $headsignSource] = $this->resolveHeadsign(
                         $stopHeadsigns[$tripId][$sequenceKeys[$position]] ?? '',
                         $meta['headsign'],
@@ -107,7 +111,8 @@ final class StopDirectionEnricher
                         $headsign ?? '',
                         $headsignSource ?? '',
                         $next['stopId'] ?? '',
-                        $this->options['bearingMethod'] === StopDirections::SOURCE_SHAPE ? $meta['shapeId'] : '',
+                        $usesShape ? $meta['shapeId'] : '',
+                        $previous['stopId'] ?? '',
                     ]);
                     $departures[$stopId][$key] ??= [
                         'routeId' => $meta['routeId'],
@@ -115,6 +120,7 @@ final class StopDirectionEnricher
                         'headsign' => $headsign,
                         'headsignSource' => $headsignSource,
                         'nextStopId' => $next['stopId'],
+                        'previousStopId' => $previous['stopId'],
                         'shapeId' => $meta['shapeId'],
                         'trips' => 0,
                     ];
@@ -122,8 +128,14 @@ final class StopDirectionEnricher
                     continue;
                 }
 
-                $counts[$stopId]['terminating'] = ($counts[$stopId]['terminating'] ?? 0) + 1;
                 $previous = $this->neighbor($indices, $position, -1, $coordinate, $stopIdsByIndex, $stopInfo);
+                if (!$previous['exists']) {
+                    // Single-stop (or single-position) trip: it neither departs nor ends a journey here.
+                    $counts[$stopId]['isolated'] = ($counts[$stopId]['isolated'] ?? 0) + 1;
+                    continue;
+                }
+
+                $counts[$stopId]['terminating'] = ($counts[$stopId]['terminating'] ?? 0) + 1;
                 $key = implode("\x1F", [
                     $meta['routeId'],
                     $meta['directionId'],
@@ -150,6 +162,7 @@ final class StopDirectionEnricher
                 $stopId,
                 $counts[$stopId]['departures'] ?? 0,
                 $counts[$stopId]['terminating'] ?? 0,
+                $counts[$stopId]['isolated'] ?? 0,
                 $departures[$stopId] ?? [],
                 $terminating[$stopId] ?? [],
                 $stopInfo,
@@ -415,6 +428,7 @@ final class StopDirectionEnricher
         string $stopId,
         int $departureCount,
         int $terminatingCount,
+        int $isolatedCount,
         array $departures,
         array $terminating,
         array $stopInfo,
@@ -424,6 +438,7 @@ final class StopDirectionEnricher
         $summary = StopDirections::emptySummary([$stopId]);
         $summary['departures'] = $departureCount;
         $summary['terminating'] = $terminatingCount;
+        $summary['isolated'] = $isolatedCount;
         $coordinate = $stopInfo[$stopId]['coordinate'];
         $headsigns = [];
         $branches = [];
@@ -431,7 +446,13 @@ final class StopDirectionEnricher
         foreach ($departures as $group) {
             $line = $this->lineLabel($routes, $group['routeId']);
             $nextCoordinate = $group['nextStopId'] !== null ? ($stopInfo[$group['nextStopId']]['coordinate'] ?? null) : null;
-            [$bearing, $source] = $this->departureBearing($coordinate, $nextCoordinate, $shapes[$group['shapeId']] ?? null);
+            $previousCoordinate = $group['previousStopId'] !== null ? ($stopInfo[$group['previousStopId']]['coordinate'] ?? null) : null;
+            [$bearing, $source] = $this->departureBearing(
+                $coordinate,
+                $nextCoordinate,
+                $shapes[$group['shapeId']] ?? null,
+                $previousCoordinate
+            );
 
             if ($bearing !== null) {
                 $this->addVector($summary, 'departure', $bearing, $source, $group['trips']);
@@ -500,10 +521,14 @@ final class StopDirectionEnricher
      * @param array{0: float, 1: float}|null $nextCoordinate
      * @return array{0: ?float, 1: string}
      */
-    private function departureBearing(array $coordinate, ?array $nextCoordinate, ?ShapeGeometry $shape): array
-    {
+    private function departureBearing(
+        array $coordinate,
+        ?array $nextCoordinate,
+        ?ShapeGeometry $shape,
+        ?array $previousCoordinate = null,
+    ): array {
         if ($shape !== null && $this->options['bearingMethod'] === StopDirections::SOURCE_SHAPE) {
-            $tangent = $this->shapeDepartureTangent($shape, $coordinate, $nextCoordinate);
+            $tangent = $this->shapeDepartureTangent($shape, $coordinate, $nextCoordinate, $previousCoordinate);
             if ($tangent !== null) {
                 return [$tangent, StopDirections::SOURCE_SHAPE];
             }
@@ -541,29 +566,64 @@ final class StopDirectionEnricher
 
     /**
      * Shape tangent at the platform. Where the shape passes the platform more than once
-     * (loops, out-and-back streets) the pass with the shortest run to the next stop wins.
+     * (loops, out-and-back streets, repeated sections) the pass is matched in stop order:
+     * previous stop < platform < next stop along the shape, with the shortest total run.
+     * A trip's first stop (no previous stop) prefers the earliest pass.
      *
      * @param array{0: float, 1: float} $coordinate
      * @param array{0: float, 1: float}|null $nextCoordinate
+     * @param array{0: float, 1: float}|null $previousCoordinate
      */
-    private function shapeDepartureTangent(ShapeGeometry $shape, array $coordinate, ?array $nextCoordinate): ?float
-    {
-        $passes = $shape->passes($coordinate, $this->options['shapeMaxDistanceMeters'], 10.0);
-        if ($passes === []) {
+    private function shapeDepartureTangent(
+        ShapeGeometry $shape,
+        array $coordinate,
+        ?array $nextCoordinate,
+        ?array $previousCoordinate,
+    ): ?float {
+        $maxDistance = (float)$this->options['shapeMaxDistanceMeters'];
+        $passes = $shape->passes($coordinate, $maxDistance, 10.0);
+        $nextPasses = $nextCoordinate !== null ? $shape->passes($nextCoordinate, $maxDistance, 10.0) : [];
+        if ($passes === [] || $nextPasses === []) {
             return null;
         }
 
-        $nextPasses = $nextCoordinate !== null
-            ? $shape->passes($nextCoordinate, $this->options['shapeMaxDistanceMeters'], 10.0)
-            : [];
+        $previousPasses = $previousCoordinate !== null ? $shape->passes($previousCoordinate, $maxDistance, 10.0) : [];
 
         $best = null;
         foreach ($passes as $pass) {
+            $runToNext = null;
             foreach ($nextPasses as $nextPass) {
                 $run = $nextPass['along'] - $pass['along'];
-                if ($run > 0.5 && ($best === null || $run < $best['run'])) {
-                    $best = ['along' => $pass['along'], 'run' => $run];
+                if ($run > 0.5 && ($runToNext === null || $run < $runToNext)) {
+                    $runToNext = $run;
                 }
+            }
+            if ($runToNext === null) {
+                continue;
+            }
+
+            if ($previousCoordinate === null) {
+                // A trip's first stop: the earliest pass that still reaches the next stop.
+                $runFromPrevious = $pass['along'] * 1e6;
+            } elseif ($previousPasses === []) {
+                // Previous stop off the shape: shortest run to the next stop.
+                $runFromPrevious = 0.0;
+            } else {
+                $runFromPrevious = null;
+                foreach ($previousPasses as $previousPass) {
+                    $run = $pass['along'] - $previousPass['along'];
+                    if ($run > 0.5 && ($runFromPrevious === null || $run < $runFromPrevious)) {
+                        $runFromPrevious = $run;
+                    }
+                }
+                if ($runFromPrevious === null) {
+                    continue;
+                }
+            }
+
+            $cost = $runFromPrevious + $runToNext;
+            if ($best === null || $cost < $best['cost']) {
+                $best = ['along' => $pass['along'], 'run' => $runToNext, 'cost' => $cost];
             }
         }
 

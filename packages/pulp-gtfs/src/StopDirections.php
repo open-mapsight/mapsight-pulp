@@ -86,6 +86,7 @@ final class StopDirections
             'concentration' => null,
             'departures' => 0,
             'terminating' => 0,
+            'isolated' => 0,
             'vectors' => [
                 'departure' => [0.0, 0.0, 0],
                 'terminus' => [0.0, 0.0, 0],
@@ -118,6 +119,7 @@ final class StopDirections
             $merged['stopIds'] = array_merge($merged['stopIds'], array_map('strval', $summary['stopIds'] ?? []));
             $merged['departures'] += (int)($summary['departures'] ?? 0);
             $merged['terminating'] += (int)($summary['terminating'] ?? 0);
+            $merged['isolated'] += (int)($summary['isolated'] ?? 0);
 
             foreach (['departure', 'terminus'] as $kind) {
                 $vector = $summary['vectors'][$kind] ?? [0.0, 0.0, 0];

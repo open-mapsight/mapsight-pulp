@@ -154,7 +154,7 @@ How values are derived:
 - **Bearing per trip:** initial bearing from the platform to the next stop at a different position (`next-stop`). With `bearingMethod: 'shape'`, the shape tangent at the platform is used where the trip has a shape (`shape`); where a shape passes a platform twice (loops, out-and-back streets) the pass with the shortest run to the next stop wins.
 - **Termini:** a platform where trips only end gets the shape tangent if the shape runs on past it, e.g. into a turning loop (`terminus-shape`), else the incoming bearing + 180° (`terminus-reverse`). Platforms that also have departures ignore ending trips.
 - **Mean:** trip-weighted circular mean `atan2(Σ sin θ, Σ cos θ)`, so 350° and 10° give 0°, not 180°. `concentration` is the mean resultant length; below `minConcentration` (default `0.5`) the bearing is `null` with source `ambiguous`.
-- **No data:** platforms without usable trips get `null` label and bearing with source `none`. Values are never `NaN`.
+- **No data:** platforms without usable trips get `null` label and bearing with source `none`; single-stop trips count as `isolated`, not as departing or ending. Values are never `NaN`.
 
 Options: `topHeadsigns` (2), `labelPrefix` (`''`), `labelSeparator` (`' / '`), `terminusLabel` (`null`), `minConcentration` (0.5), `bearingMethod` (`next-stop` or `shape`), `shapeLookaheadMeters` (30), `terminusShapeMinMeters` (15), `shapeMaxDistanceMeters` (50), `coincidentStopMeters` (1), `headsignNormalizer` (callable or `null`), `details` (`true`; set `false` to omit `stopDirections`).
 
