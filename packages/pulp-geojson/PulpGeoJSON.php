@@ -10,13 +10,17 @@ use OpenMapsight\pulpgeojson\CalculateCentroidsHandler;
 use OpenMapsight\pulpgeojson\FilterDuplicateIdsHandler;
 use OpenMapsight\pulpgeojson\FilterGeometryHandler;
 use OpenMapsight\pulpgeojson\FilterHandler;
+use OpenMapsight\pulpgeojson\FilterStreamHandler;
 use OpenMapsight\pulpgeojson\FromArcGisJsonHandler;
 use OpenMapsight\pulpgeojson\FromCsvHandler;
+use OpenMapsight\pulpgeojson\FromCsvStreamHandler;
 use OpenMapsight\pulpgeojson\FromGeoRssHandler;
 use OpenMapsight\pulpgeojson\FromKmlHandler;
 use OpenMapsight\pulpgeojson\MapHandler;
+use OpenMapsight\pulpgeojson\MapStreamHandler;
 use OpenMapsight\pulpgeojson\MergeHandler;
 use OpenMapsight\pulpgeojson\ReprojectHandler;
+use OpenMapsight\pulpgeojson\ReprojectStreamHandler;
 use OpenMapsight\pulpgeojson\SetIdsHandler;
 use OpenMapsight\pulpgeojson\SimplifyGeometriesToSinglePointHandler;
 use OpenMapsight\pulpgeojson\SliceHandler;
@@ -34,6 +38,17 @@ class PulpGeoJSON
     public static function reproject(string $destProjection = 'EPSG:4326', ?array $options = null): ReprojectHandler
     {
         return new ReprojectHandler($destProjection, $options);
+    }
+
+    /**
+     * Stream-reproject a raw GeoJSON FeatureCollection file in constant memory.
+     *
+     * Operates directly on serialized JSON streams (no `PulpJSON::decodeJSON()` /
+     * `PulpJSON::encodeJSON()` needed) and outputs a path-backed `File`.
+     */
+    public static function reprojectStream(string $destProjection = 'EPSG:4326', array $options = []): ReprojectStreamHandler
+    {
+        return new ReprojectStreamHandler($destProjection, $options);
     }
 
     public static function merge(string $fileName, array $options = []): MergeHandler
@@ -77,6 +92,16 @@ class PulpGeoJSON
     }
 
     /**
+     * Stream-filter features in a raw GeoJSON FeatureCollection file in constant memory.
+     *
+     * Operates directly on serialized JSON streams and outputs a path-backed `File`.
+     */
+    public static function filterStream(callable $handler, array $options = []): FilterStreamHandler
+    {
+        return new FilterStreamHandler($handler, $options);
+    }
+
+    /**
      * ## Options
      * * `skipExceptions`: If an exception is thrown in the handler, the corresponding geometry is
      *   removed and the exception is printed to stdout. (default: `false`)
@@ -111,6 +136,16 @@ class PulpGeoJSON
     public static function map(?callable $handler = null, array $options = []): MapHandler
     {
         return new MapHandler($handler, $options);
+    }
+
+    /**
+     * Stream-map features in a raw GeoJSON FeatureCollection file in constant memory.
+     *
+     * Operates directly on serialized JSON streams and outputs a path-backed `File`.
+     */
+    public static function mapStream(callable $handler, array $options = []): MapStreamHandler
+    {
+        return new MapStreamHandler($handler, $options);
     }
 
     public static function sort(callable $callback): SortHandler
@@ -200,6 +235,19 @@ class PulpGeoJSON
         string $rowToFeatureMapper = FromCsvHandler::class . '::defaultRowToFeatureMapper'
     ): FromCsvHandler {
         return new FromCsvHandler($fieldSeparator, $lineSeparator, $quoteChar, $rowToFeatureMapper);
+    }
+
+    /**
+     * Stream-convert a CSV file directly into a GeoJSON FeatureCollection file in constant memory.
+     */
+    public static function fromCsvStream(
+        string $fieldSeparator = ';',
+        string $lineSeparator = "\n",
+        string $quoteChar = '"',
+        ?callable $rowToFeatureMapper = null,
+        array $options = [],
+    ): FromCsvStreamHandler {
+        return new FromCsvStreamHandler($fieldSeparator, $lineSeparator, $quoteChar, $rowToFeatureMapper, $options);
     }
 
     public static function toCsv(
