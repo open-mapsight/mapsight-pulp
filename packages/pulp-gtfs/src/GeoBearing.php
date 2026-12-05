@@ -22,9 +22,9 @@ final class GeoBearing
      */
     public static function initialBearing(array $from, array $to): float
     {
-        $lat1 = deg2rad((float)$from[1]);
-        $lat2 = deg2rad((float)$to[1]);
-        $deltaLon = deg2rad((float)$to[0] - (float)$from[0]);
+        $lat1 = deg2rad((float) $from[1]);
+        $lat2 = deg2rad((float) $to[1]);
+        $deltaLon = deg2rad((float) $to[0] - (float) $from[0]);
 
         $y = sin($deltaLon) * cos($lat2);
         $x = cos($lat1) * sin($lat2) - sin($lat1) * cos($lat2) * cos($deltaLon);
@@ -49,10 +49,10 @@ final class GeoBearing
      */
     public static function distanceMeters(array $a, array $b): float
     {
-        $lat1 = deg2rad((float)$a[1]);
-        $lat2 = deg2rad((float)$b[1]);
+        $lat1 = deg2rad((float) $a[1]);
+        $lat2 = deg2rad((float) $b[1]);
         $deltaLat = $lat2 - $lat1;
-        $deltaLon = deg2rad((float)$b[0] - (float)$a[0]);
+        $deltaLon = deg2rad((float) $b[0] - (float) $a[0]);
 
         $h = sin($deltaLat / 2) ** 2 + cos($lat1) * cos($lat2) * sin($deltaLon / 2) ** 2;
 
@@ -67,8 +67,8 @@ final class GeoBearing
      */
     public static function destination(array $origin, float $bearing, float $distanceMeters): array
     {
-        $lat1 = deg2rad((float)$origin[1]);
-        $lon1 = deg2rad((float)$origin[0]);
+        $lat1 = deg2rad((float) $origin[1]);
+        $lon1 = deg2rad((float) $origin[0]);
         $theta = deg2rad($bearing);
         $delta = $distanceMeters / self::EARTH_RADIUS_METERS;
 
@@ -133,14 +133,14 @@ final class GeoBearing
             return ['bearing' => null, 'concentration' => 0.0];
         }
 
-        $length = hypot((float)$vectorSum[0], (float)$vectorSum[1]);
+        $length = hypot((float) $vectorSum[0], (float) $vectorSum[1]);
         $concentration = min(1.0, $length / $totalWeight);
         if ($length < 1e-9 * $totalWeight) {
             return ['bearing' => null, 'concentration' => 0.0];
         }
 
         return [
-            'bearing' => self::normalize(rad2deg(atan2((float)$vectorSum[0], (float)$vectorSum[1]))),
+            'bearing' => self::normalize(rad2deg(atan2((float) $vectorSum[0], (float) $vectorSum[1]))),
             'concentration' => $concentration,
         ];
     }
@@ -155,6 +155,6 @@ final class GeoBearing
             $rounded = 0.0;
         }
 
-        return $precision === 0 ? (int)$rounded : $rounded;
+        return $precision === 0 ? (int) $rounded : $rounded;
     }
 }

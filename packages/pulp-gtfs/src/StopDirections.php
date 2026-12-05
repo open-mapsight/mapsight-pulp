@@ -59,8 +59,8 @@ final class StopDirections
     public static function normalizeOptions(array $options): array
     {
         $options = array_merge(self::DEFAULT_OPTIONS, $options);
-        $options['topHeadsigns'] = max(1, (int)$options['topHeadsigns']);
-        $options['minConcentration'] = max(0.0, min(1.0, (float)$options['minConcentration']));
+        $options['topHeadsigns'] = max(1, (int) $options['topHeadsigns']);
+        $options['minConcentration'] = max(0.0, min(1.0, (float) $options['minConcentration']));
         if (!in_array($options['bearingMethod'], [self::SOURCE_NEXT_STOP, self::SOURCE_SHAPE], true)) {
             throw new \InvalidArgumentException('stopDirections.bearingMethod must be "next-stop" or "shape"');
         }
@@ -117,26 +117,26 @@ final class StopDirections
             }
 
             $merged['stopIds'] = array_merge($merged['stopIds'], array_map('strval', $summary['stopIds'] ?? []));
-            $merged['departures'] += (int)($summary['departures'] ?? 0);
-            $merged['terminating'] += (int)($summary['terminating'] ?? 0);
-            $merged['isolated'] += (int)($summary['isolated'] ?? 0);
+            $merged['departures'] += (int) ($summary['departures'] ?? 0);
+            $merged['terminating'] += (int) ($summary['terminating'] ?? 0);
+            $merged['isolated'] += (int) ($summary['isolated'] ?? 0);
 
             foreach (['departure', 'terminus'] as $kind) {
                 $vector = $summary['vectors'][$kind] ?? [0.0, 0.0, 0];
-                $merged['vectors'][$kind][0] += (float)($vector[0] ?? 0.0);
-                $merged['vectors'][$kind][1] += (float)($vector[1] ?? 0.0);
-                $merged['vectors'][$kind][2] += (int)($vector[2] ?? 0);
+                $merged['vectors'][$kind][0] += (float) ($vector[0] ?? 0.0);
+                $merged['vectors'][$kind][1] += (float) ($vector[1] ?? 0.0);
+                $merged['vectors'][$kind][2] += (int) ($vector[2] ?? 0);
 
                 foreach ($summary['sources'][$kind] ?? [] as $source => $weight) {
-                    $merged['sources'][$kind][$source] = ($merged['sources'][$kind][$source] ?? 0) + (int)$weight;
+                    $merged['sources'][$kind][$source] = ($merged['sources'][$kind][$source] ?? 0) + (int) $weight;
                 }
             }
 
             foreach ($summary['headsigns'] ?? [] as $entry) {
                 self::addHeadsign(
                     $headsigns,
-                    (string)$entry['headsign'],
-                    (int)$entry['trips'],
+                    (string) $entry['headsign'],
+                    (int) $entry['trips'],
                     $entry['lines'] ?? [],
                     $entry['routeIds'] ?? [],
                     $entry['directionIds'] ?? [],
@@ -170,18 +170,18 @@ final class StopDirections
 
         $departureVector = $summary['vectors']['departure'];
         $terminusVector = $summary['vectors']['terminus'];
-        $useDeparture = (int)$departureVector[2] > 0;
+        $useDeparture = (int) $departureVector[2] > 0;
         $vector = $useDeparture ? $departureVector : $terminusVector;
         $sources = $useDeparture ? $summary['sources']['departure'] : $summary['sources']['terminus'];
 
-        $mean = GeoBearing::circularMean([(float)$vector[0], (float)$vector[1]], (float)$vector[2]);
+        $mean = GeoBearing::circularMean([(float) $vector[0], (float) $vector[1]], (float) $vector[2]);
         $bearing = $mean['bearing'];
-        $concentration = (int)$vector[2] > 0 ? round($mean['concentration'], 3) : null;
-        $source = (int)$vector[2] > 0 ? self::dominantSource($sources) : self::SOURCE_NONE;
+        $concentration = (int) $vector[2] > 0 ? round($mean['concentration'], 3) : null;
+        $source = (int) $vector[2] > 0 ? self::dominantSource($sources) : self::SOURCE_NONE;
         if ($bearing !== null && $mean['concentration'] < $options['minConcentration']) {
             $bearing = null;
         }
-        if ($bearing === null && (int)$vector[2] > 0) {
+        if ($bearing === null && (int) $vector[2] > 0) {
             $source = self::SOURCE_AMBIGUOUS;
         }
 
@@ -204,8 +204,8 @@ final class StopDirections
         $summary['bearingSource'] = $source;
         $summary['concentration'] = $concentration;
         $summary['vectors'] = [
-            'departure' => [round((float)$departureVector[0], 6), round((float)$departureVector[1], 6), (int)$departureVector[2]],
-            'terminus' => [round((float)$terminusVector[0], 6), round((float)$terminusVector[1], 6), (int)$terminusVector[2]],
+            'departure' => [round((float) $departureVector[0], 6), round((float) $departureVector[1], 6), (int) $departureVector[2]],
+            'terminus' => [round((float) $terminusVector[0], 6), round((float) $terminusVector[1], 6), (int) $terminusVector[2]],
         ];
         foreach (['departure', 'terminus'] as $kind) {
             ksort($summary['sources'][$kind]);
@@ -231,8 +231,8 @@ final class StopDirections
             return $options['labelPrefix'] . implode($options['labelSeparator'], $top);
         }
 
-        if ((int)($summary['departures'] ?? 0) === 0 && (int)($summary['terminating'] ?? 0) > 0) {
-            return $options['terminusLabel'] !== null ? (string)$options['terminusLabel'] : null;
+        if ((int) ($summary['departures'] ?? 0) === 0 && (int) ($summary['terminating'] ?? 0) > 0) {
+            return $options['terminusLabel'] !== null ? (string) $options['terminusLabel'] : null;
         }
 
         return null;
@@ -256,8 +256,8 @@ final class StopDirections
         foreach (array_values($summaries) as $summary) {
             $summary = is_array($summary) ? $summary : self::emptySummary();
             $labels[] = $summary['label'] ?? null;
-            $bearings[] = isset($summary['bearing']) ? GeoBearing::roundBearing((float)$summary['bearing']) : null;
-            $sources[] = (string)($summary['bearingSource'] ?? self::SOURCE_NONE);
+            $bearings[] = isset($summary['bearing']) ? GeoBearing::roundBearing((float) $summary['bearing']) : null;
+            $sources[] = (string) ($summary['bearingSource'] ?? self::SOURCE_NONE);
             $details[] = $summary;
         }
 
@@ -315,35 +315,35 @@ final class StopDirections
      */
     public static function addBranch(array &$branches, array $branch): void
     {
-        $bearing = isset($branch['bearing']) && is_numeric($branch['bearing']) ? (float)$branch['bearing'] : null;
+        $bearing = isset($branch['bearing']) && is_numeric($branch['bearing']) ? (float) $branch['bearing'] : null;
         $key = implode("\x1F", [
-            (string)($branch['kind'] ?? ''),
-            (string)($branch['routeId'] ?? ''),
-            (string)($branch['directionId'] ?? ''),
-            (string)($branch['headsign'] ?? ''),
-            (string)($branch['viaStopId'] ?? ''),
-            (string)($branch['source'] ?? ''),
+            (string) ($branch['kind'] ?? ''),
+            (string) ($branch['routeId'] ?? ''),
+            (string) ($branch['directionId'] ?? ''),
+            (string) ($branch['headsign'] ?? ''),
+            (string) ($branch['viaStopId'] ?? ''),
+            (string) ($branch['source'] ?? ''),
             $bearing === null ? 'null' : number_format($bearing, 1, '.', ''),
             !empty($branch['used']) ? '1' : '0',
         ]);
 
         if (isset($branches[$key])) {
-            $branches[$key]['trips'] += (int)($branch['trips'] ?? 0);
+            $branches[$key]['trips'] += (int) ($branch['trips'] ?? 0);
 
             return;
         }
 
         $branches[$key] = [
-            'kind' => (string)($branch['kind'] ?? ''),
-            'routeId' => (string)($branch['routeId'] ?? ''),
-            'line' => (string)($branch['line'] ?? ''),
-            'directionId' => (string)($branch['directionId'] ?? ''),
+            'kind' => (string) ($branch['kind'] ?? ''),
+            'routeId' => (string) ($branch['routeId'] ?? ''),
+            'line' => (string) ($branch['line'] ?? ''),
+            'directionId' => (string) ($branch['directionId'] ?? ''),
             'headsign' => $branch['headsign'] ?? null,
             'viaStopId' => $branch['viaStopId'] ?? null,
             'bearing' => $bearing === null ? null : GeoBearing::roundBearing($bearing, 1),
-            'source' => (string)($branch['source'] ?? self::SOURCE_NONE),
+            'source' => (string) ($branch['source'] ?? self::SOURCE_NONE),
             'used' => !empty($branch['used']),
-            'trips' => (int)($branch['trips'] ?? 0),
+            'trips' => (int) ($branch['trips'] ?? 0),
         ];
     }
 
@@ -353,21 +353,21 @@ final class StopDirections
      */
     public static function compareHeadsigns(array $a, array $b): int
     {
-        return ((int)$b['trips'] <=> (int)$a['trips'])
+        return ((int) $b['trips'] <=> (int) $a['trips'])
             ?: self::compareLineLists($a['lines'] ?? [], $b['lines'] ?? [])
-            ?: strcmp((string)$a['headsign'], (string)$b['headsign']);
+            ?: strcmp((string) $a['headsign'], (string) $b['headsign']);
     }
 
     private static function compareBranches(array $a, array $b): int
     {
-        return strcmp((string)$a['kind'], (string)$b['kind'])
-            ?: ((int)$b['trips'] <=> (int)$a['trips'])
-            ?: strnatcmp((string)$a['line'], (string)$b['line'])
-            ?: strcmp((string)$a['directionId'], (string)$b['directionId'])
-            ?: strcmp((string)$a['headsign'], (string)$b['headsign'])
-            ?: strcmp((string)$a['viaStopId'], (string)$b['viaStopId'])
-            ?: ((float)($a['bearing'] ?? -1) <=> (float)($b['bearing'] ?? -1))
-            ?: strcmp((string)$a['source'], (string)$b['source']);
+        return strcmp((string) $a['kind'], (string) $b['kind'])
+            ?: ((int) $b['trips'] <=> (int) $a['trips'])
+            ?: strnatcmp((string) $a['line'], (string) $b['line'])
+            ?: strcmp((string) $a['directionId'], (string) $b['directionId'])
+            ?: strcmp((string) $a['headsign'], (string) $b['headsign'])
+            ?: strcmp((string) $a['viaStopId'], (string) $b['viaStopId'])
+            ?: ((float) ($a['bearing'] ?? -1) <=> (float) ($b['bearing'] ?? -1))
+            ?: strcmp((string) $a['source'], (string) $b['source']);
     }
 
     /**

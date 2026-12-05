@@ -25,7 +25,7 @@ final class ShapeGeometry
     {
         $clean = [];
         foreach ($coordinates as $coordinate) {
-            $coordinate = [(float)$coordinate[0], (float)$coordinate[1]];
+            $coordinate = [(float) $coordinate[0], (float) $coordinate[1]];
             if ($clean !== [] && $clean[array_key_last($clean)] === $coordinate) {
                 continue;
             }
@@ -165,7 +165,7 @@ final class ShapeGeometry
         $a = $this->coordinates[$index];
         $b = $this->coordinates[$index + 1];
         $metersPerDegreeLatitude = 111132.0;
-        $metersPerDegreeLongitude = 111320.0 * cos(deg2rad((float)$point[1]));
+        $metersPerDegreeLongitude = 111320.0 * cos(deg2rad((float) $point[1]));
 
         $ax = ($a[0] - $point[0]) * $metersPerDegreeLongitude;
         $ay = ($a[1] - $point[1]) * $metersPerDegreeLatitude;

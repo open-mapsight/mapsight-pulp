@@ -76,7 +76,7 @@ final class StopDirectionEnricher
         $counts = [];
 
         foreach ($tripStops as $tripId => $sequence) {
-            $tripId = (string)$tripId;
+            $tripId = (string) $tripId;
             ksort($sequence, SORT_NUMERIC);
             $sequenceKeys = array_keys($sequence);
             $indices = array_values($sequence);
@@ -157,7 +157,7 @@ final class StopDirectionEnricher
 
         $summaries = [];
         foreach (array_keys($counts) as $stopId) {
-            $stopId = (string)$stopId;
+            $stopId = (string) $stopId;
             $summaries[$stopId] = $this->summarize(
                 $stopId,
                 $counts[$stopId]['departures'] ?? 0,
@@ -195,16 +195,16 @@ final class StopDirectionEnricher
     {
         $meta = [];
         foreach ($gtfs->csvRows('trips.txt') as $trip) {
-            $tripId = (string)($trip['trip_id'] ?? '');
+            $tripId = (string) ($trip['trip_id'] ?? '');
             if (!isset($targetTripIds[$tripId])) {
                 continue;
             }
 
             $meta[$tripId] = [
-                'routeId' => (string)($trip['route_id'] ?? ''),
-                'directionId' => trim((string)($trip['direction_id'] ?? '')),
-                'headsign' => (string)($trip['trip_headsign'] ?? ''),
-                'shapeId' => (string)($trip['shape_id'] ?? ''),
+                'routeId' => (string) ($trip['route_id'] ?? ''),
+                'directionId' => trim((string) ($trip['direction_id'] ?? '')),
+                'headsign' => (string) ($trip['trip_headsign'] ?? ''),
+                'shapeId' => (string) ($trip['shape_id'] ?? ''),
             ];
         }
 
@@ -226,12 +226,12 @@ final class StopDirectionEnricher
         $stopHeadsigns = [];
 
         foreach ($gtfs->csvRows('stop_times.txt') as $stopTime) {
-            $tripId = (string)($stopTime['trip_id'] ?? '');
+            $tripId = (string) ($stopTime['trip_id'] ?? '');
             if (!isset($tripMeta[$tripId])) {
                 continue;
             }
 
-            $stopId = (string)($stopTime['stop_id'] ?? '');
+            $stopId = (string) ($stopTime['stop_id'] ?? '');
             if ($stopId === '') {
                 continue;
             }
@@ -241,11 +241,11 @@ final class StopDirectionEnricher
                 $stopIdsByIndex[] = $stopId;
             }
 
-            $sequence = (string)($stopTime['stop_sequence'] ?? '');
-            $sequenceKey = $sequence !== '' ? (int)$sequence : count($tripStops[$tripId] ?? []);
+            $sequence = (string) ($stopTime['stop_sequence'] ?? '');
+            $sequenceKey = $sequence !== '' ? (int) $sequence : count($tripStops[$tripId] ?? []);
             $tripStops[$tripId][$sequenceKey] = $indexByStopId[$stopId];
 
-            $stopHeadsign = (string)($stopTime['stop_headsign'] ?? '');
+            $stopHeadsign = (string) ($stopTime['stop_headsign'] ?? '');
             if ($stopHeadsign !== '' && isset($stops[$stopId])) {
                 $stopHeadsigns[$tripId][$sequenceKey] = $stopHeadsign;
             }
@@ -265,9 +265,9 @@ final class StopDirectionEnricher
     {
         $info = [];
         foreach ($stops as $stopId => $stop) {
-            $info[(string)$stopId] = [
-                'coordinate' => [(float)$stop['stop_lon_float'], (float)$stop['stop_lat_float']],
-                'name' => (string)($stop['stop_name'] ?? ''),
+            $info[(string) $stopId] = [
+                'coordinate' => [(float) $stop['stop_lon_float'], (float) $stop['stop_lat_float']],
+                'name' => (string) ($stop['stop_name'] ?? ''),
             ];
         }
 
@@ -277,7 +277,7 @@ final class StopDirectionEnricher
         }
 
         foreach ($gtfs->csvRows('stops.txt') as $stop) {
-            $stopId = (string)($stop['stop_id'] ?? '');
+            $stopId = (string) ($stop['stop_id'] ?? '');
             if (!isset($missing[$stopId])) {
                 continue;
             }
@@ -285,8 +285,8 @@ final class StopDirectionEnricher
             $lat = $stop['stop_lat'] ?? '';
             $lon = $stop['stop_lon'] ?? '';
             $info[$stopId] = [
-                'coordinate' => is_numeric($lat) && is_numeric($lon) ? [(float)$lon, (float)$lat] : null,
-                'name' => (string)($stop['stop_name'] ?? ''),
+                'coordinate' => is_numeric($lat) && is_numeric($lon) ? [(float) $lon, (float) $lat] : null,
+                'name' => (string) ($stop['stop_name'] ?? ''),
             ];
         }
 
@@ -347,9 +347,9 @@ final class StopDirectionEnricher
 
     private function normalizeHeadsign(string $headsign): string
     {
-        $headsign = trim((string)preg_replace('/\s+/u', ' ', $headsign));
+        $headsign = trim((string) preg_replace('/\s+/u', ' ', $headsign));
         if ($headsign !== '' && $this->options['headsignNormalizer'] !== null) {
-            $headsign = trim((string)($this->options['headsignNormalizer'])($headsign));
+            $headsign = trim((string) ($this->options['headsignNormalizer'])($headsign));
         }
 
         return $headsign;
@@ -391,14 +391,14 @@ final class StopDirectionEnricher
         $points = [];
         try {
             foreach ($gtfs->csvRows('shapes.txt') as $shape) {
-                $shapeId = (string)($shape['shape_id'] ?? '');
+                $shapeId = (string) ($shape['shape_id'] ?? '');
                 if (!isset($wanted[$shapeId])) {
                     continue;
                 }
 
-                $points[$shapeId][(int)($shape['shape_pt_sequence'] ?? 0)] = [
-                    (float)($shape['shape_pt_lon'] ?? 0),
-                    (float)($shape['shape_pt_lat'] ?? 0),
+                $points[$shapeId][(int) ($shape['shape_pt_sequence'] ?? 0)] = [
+                    (float) ($shape['shape_pt_lon'] ?? 0),
+                    (float) ($shape['shape_pt_lat'] ?? 0),
                 ];
             }
         } catch (RuntimeException) {
@@ -411,7 +411,7 @@ final class StopDirectionEnricher
             ksort($shapePoints, SORT_NUMERIC);
             $geometry = new ShapeGeometry(array_values($shapePoints));
             if ($geometry->isUsable()) {
-                $shapes[(string)$shapeId] = $geometry;
+                $shapes[(string) $shapeId] = $geometry;
             }
         }
 
@@ -465,7 +465,7 @@ final class StopDirectionEnricher
                     [$line],
                     [$group['routeId']],
                     $group['directionId'] !== '' ? [$group['directionId']] : [],
-                    [(string)$group['headsignSource']]
+                    [(string) $group['headsignSource']]
                 );
             }
             StopDirections::addBranch($branches, [
@@ -580,7 +580,7 @@ final class StopDirectionEnricher
         ?array $nextCoordinate,
         ?array $previousCoordinate,
     ): ?float {
-        $maxDistance = (float)$this->options['shapeMaxDistanceMeters'];
+        $maxDistance = (float) $this->options['shapeMaxDistanceMeters'];
         $passes = $shape->passes($coordinate, $maxDistance, 10.0);
         $nextPasses = $nextCoordinate !== null ? $shape->passes($nextCoordinate, $maxDistance, 10.0) : [];
         if ($passes === [] || $nextPasses === []) {
@@ -633,7 +633,7 @@ final class StopDirectionEnricher
 
         return $shape->tangentBearing(
             $best['along'],
-            min((float)$this->options['shapeLookaheadMeters'], $best['run'])
+            min((float) $this->options['shapeLookaheadMeters'], $best['run'])
         );
     }
 
@@ -665,16 +665,16 @@ final class StopDirectionEnricher
         }
         $along ??= $passes[array_key_last($passes)]['along'];
 
-        if ($shape->length() - $along < (float)$this->options['terminusShapeMinMeters']) {
+        if ($shape->length() - $along < (float) $this->options['terminusShapeMinMeters']) {
             return null;
         }
 
-        return $shape->tangentBearing($along, (float)$this->options['shapeLookaheadMeters']);
+        return $shape->tangentBearing($along, (float) $this->options['shapeLookaheadMeters']);
     }
 
     private function addVector(array &$summary, string $kind, float $bearing, string $source, int $trips): void
     {
-        [$sin, $cos] = GeoBearing::vector($bearing, (float)$trips);
+        [$sin, $cos] = GeoBearing::vector($bearing, (float) $trips);
         $summary['vectors'][$kind][0] += $sin;
         $summary['vectors'][$kind][1] += $cos;
         $summary['vectors'][$kind][2] += $trips;
@@ -683,6 +683,6 @@ final class StopDirectionEnricher
 
     private function lineLabel(array $routes, string $routeId): string
     {
-        return (string)($routes[$routeId]['lineLabel'] ?? $routeId);
+        return (string) ($routes[$routeId]['lineLabel'] ?? $routeId);
     }
 }

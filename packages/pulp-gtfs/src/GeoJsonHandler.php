@@ -106,6 +106,6 @@ class GeoJsonHandler extends AbstractHandler
     {
         $stopDirections = $this->cp->options['stopDirections'] ?? false;
 
-        return is_array($stopDirections) ? $stopDirections : (bool)$stopDirections;
+        return is_array($stopDirections) ? $stopDirections : (bool) $stopDirections;
     }
 }

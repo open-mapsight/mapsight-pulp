@@ -60,8 +60,8 @@ class StopDirectionEnricherTest extends TestCase
         $this->assertSame(['Towards Southpark'], $south['stopDirectionLabels']);
         $this->assertSame([180], $south['stopDirectionBearings']);
         $this->assertGreaterThanOrEqual(120.0, GeoBearing::angularDifference(
-            (float)$north['stopDirectionBearings'][0],
-            (float)$south['stopDirectionBearings'][0]
+            (float) $north['stopDirectionBearings'][0],
+            (float) $south['stopDirectionBearings'][0]
         ));
 
         $detail = $north['stopDirections'][0];
@@ -670,7 +670,7 @@ class StopDirectionEnricherTest extends TestCase
 
         $routes = [['route_id', 'route_short_name', 'route_long_name', 'route_type']];
         foreach ($network['routes'] as [$id, $shortName, $type]) {
-            $routes[] = [$id, $shortName, '', (string)$type];
+            $routes[] = [$id, $shortName, '', (string) $type];
         }
         $this->writeCsv($tmpDir, 'routes.txt', $routes);
 
@@ -682,7 +682,7 @@ class StopDirectionEnricherTest extends TestCase
             $trips[] = [$routeId, 'daily', $tripId, $headsign, $directionId, $trip[6] ?? ''];
             foreach ($stopIds as $index => $stopId) {
                 $time = sprintf('08:%02d:00', $index);
-                $stopTimes[] = [$tripId, $time, $time, $stopId, (string)(($index + 1) * 10), $stopHeadsigns[$stopId] ?? ''];
+                $stopTimes[] = [$tripId, $time, $time, $stopId, (string) (($index + 1) * 10), $stopHeadsigns[$stopId] ?? ''];
             }
         }
         $this->writeCsv($tmpDir, 'trips.txt', $trips);
@@ -691,7 +691,7 @@ class StopDirectionEnricherTest extends TestCase
         $shapes = [['shape_id', 'shape_pt_lat', 'shape_pt_lon', 'shape_pt_sequence']];
         foreach ($network['shapes'] ?? [] as $shapeId => $coordinates) {
             foreach ($coordinates as $index => $coordinate) {
-                $shapes[] = [$shapeId, sprintf('%.7F', $coordinate[1]), sprintf('%.7F', $coordinate[0]), (string)($index + 1)];
+                $shapes[] = [$shapeId, sprintf('%.7F', $coordinate[1]), sprintf('%.7F', $coordinate[0]), (string) ($index + 1)];
             }
         }
         $this->writeCsv($tmpDir, 'shapes.txt', $shapes);
