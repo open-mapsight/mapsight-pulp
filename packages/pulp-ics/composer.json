@@ -1,0 +1,48 @@
+{
+    "name": "mapsight/pulp-ics",
+    "description": "Write GeoJSON features as iCalendar (RFC 5545) files in Pulp pipelines.",
+    "type": "library",
+    "keywords": [
+        "mapsight",
+        "pulp",
+        "geojson",
+        "icalendar",
+        "ics"
+    ],
+    "homepage": "https://github.com/open-mapsight/mapsight-pulp",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Paul Golmann",
+            "email": "mail@pje-web.de",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
+        "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-ics"
+    },
+    "require": {
+        "php": "^8.2",
+        "sabre/vobject": "^5.0",
+        "mapsight/pulp": "*"
+    },
+    "autoload": {
+        "classmap": [
+            "PulpICS.php"
+        ],
+        "psr-4": {
+            "OpenMapsight\\pulpics\\": "src"
+        }
+    },
+    "archive": {
+        "exclude": [
+            "*",
+            ".*",
+            "!/src/*",
+            "!/PulpICS.php",
+            "!/README.md",
+            "!/CHANGELOG.md"
+        ]
+    }
+}
