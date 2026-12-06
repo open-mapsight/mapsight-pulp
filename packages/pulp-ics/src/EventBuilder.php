@@ -29,6 +29,8 @@ final class EventBuilder
         'duration',
         'url',
         'status',
+        'transparent',
+        'class',
         'categories',
         'geo',
         'dtstamp',
@@ -38,6 +40,12 @@ final class EventBuilder
         'confirmed' => 'CONFIRMED',
         'tentative' => 'TENTATIVE',
         'cancelled' => 'CANCELLED',
+    ];
+
+    private const CLASSES = [
+        'public' => 'PUBLIC',
+        'private' => 'PRIVATE',
+        'confidential' => 'CONFIDENTIAL',
     ];
 
     public function __construct(
@@ -121,6 +129,20 @@ final class EventBuilder
         $status = self::value($event, 'status');
         if ($status !== null) {
             $component->add('STATUS', self::status($status));
+        }
+
+        $transparent = self::value($event, 'transparent');
+        if ($transparent !== null) {
+            if (!is_bool($transparent)) {
+                throw new InvalidArgumentException(sprintf('"transparent" must be a bool, got %s.', DateParser::describe($transparent)));
+            }
+
+            $component->add('TRANSP', $transparent ? 'TRANSPARENT' : 'OPAQUE');
+        }
+
+        $class = self::value($event, 'class');
+        if ($class !== null) {
+            $component->add('CLASS', self::oneOf('class', $class, self::CLASSES));
         }
 
         return $component;
@@ -359,16 +381,25 @@ final class EventBuilder
 
     private static function status(mixed $value): string
     {
-        $status = is_string($value) ? (self::STATUSES[strtolower($value)] ?? null) : null;
+        return self::oneOf('status', $value, self::STATUSES);
+    }
 
-        if ($status === null) {
+    /**
+     * @param array<string, string> $allowed lower-case input => iCalendar value
+     */
+    private static function oneOf(string $key, mixed $value, array $allowed): string
+    {
+        $match = is_string($value) ? ($allowed[strtolower($value)] ?? null) : null;
+
+        if ($match === null) {
             throw new InvalidArgumentException(sprintf(
-                '"status" must be one of %s, got %s.',
-                implode(', ', array_keys(self::STATUSES)),
+                '"%s" must be one of %s, got %s.',
+                $key,
+                implode(', ', array_keys($allowed)),
                 DateParser::describe($value),
             ));
         }
 
-        return $status;
+        return $match;
     }
 }

@@ -111,6 +111,8 @@ feature index and the file.
 | `duration` | ISO 8601 duration or `DateInterval` | Length of the event; used only when `end` is missing. |
 | `url` | string | URL. Written as a URI, not as text; characters not allowed in a URI are percent-encoded. |
 | `status` | `confirmed`, `tentative` or `cancelled` | STATUS. |
+| `transparent` | bool | TRANSP. `true` writes `TRANSPARENT`, so the event does not block time in free/busy views, e.g. for notices that run for weeks; `false` writes `OPAQUE`. |
+| `class` | `public`, `private` or `confidential` | CLASS. |
 | `categories` | list of strings | CATEGORIES. |
 | `geo` | `true` (default), `false` or `[latitude, longitude]` | GEO. `true` derives the position from the feature geometry. |
 | `dtstamp` | `DateTimeInterface` or date-time string | DTSTAMP of this event. |

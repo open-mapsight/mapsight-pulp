@@ -288,6 +288,21 @@ class FromGeoJsonHandlerTest extends TestCase
         }
     }
 
+    public function testTransparencyAndClass(): void
+    {
+        $event = $this->singleEvent(['uid' => 'a', 'start' => '2026-05-01', 'transparent' => true, 'class' => 'Public']);
+        self::assertSame('TRANSPARENT', $event['TRANSP'][0]['value']);
+        self::assertSame('PUBLIC', $event['CLASS'][0]['value']);
+
+        $event = $this->singleEvent(['uid' => 'a', 'start' => '2026-05-01', 'transparent' => false, 'class' => 'confidential']);
+        self::assertSame('OPAQUE', $event['TRANSP'][0]['value']);
+        self::assertSame('CONFIDENTIAL', $event['CLASS'][0]['value']);
+
+        $event = $this->singleEvent(['uid' => 'a', 'start' => '2026-05-01']);
+        self::assertArrayNotHasKey('TRANSP', $event);
+        self::assertArrayNotHasKey('CLASS', $event);
+    }
+
     public function testOutputIsDeterministic(): void
     {
         $collection = $this->collection([$this->feature('a'), $this->feature('b')], ['buildTimestamp' => self::STAMP]);
@@ -470,6 +485,8 @@ class FromGeoJsonHandlerTest extends TestCase
             'partial-day duration' => [['uid' => 'a', 'start' => '2026-05-03', 'duration' => 'PT2H'], 'must be whole days'],
             'invalid duration' => [['uid' => 'a', 'start' => '2026-05-03', 'duration' => '2 days'], 'not a valid ISO 8601 duration'],
             'invalid status' => [['uid' => 'a', 'start' => '2026-05-01', 'status' => 'done'], '"status" must be one of'],
+            'invalid transparency' => [['uid' => 'a', 'start' => '2026-05-01', 'transparent' => 'yes'], '"transparent" must be a bool'],
+            'invalid class' => [['uid' => 'a', 'start' => '2026-05-01', 'class' => 'secret'], '"class" must be one of'],
             'invalid url' => [['uid' => 'a', 'start' => '2026-05-01', 'url' => 'not a url'], '"url" is not a valid URI'],
             'invalid geo' => [['uid' => 'a', 'start' => '2026-05-01', 'geo' => [52.0]], '"geo" must be true, false or [latitude, longitude]'],
             'geo out of range' => [['uid' => 'a', 'start' => '2026-05-01', 'geo' => [100, 10]], '"geo" latitude must be a value between'],
