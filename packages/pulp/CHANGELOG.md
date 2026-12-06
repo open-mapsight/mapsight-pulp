@@ -4,6 +4,11 @@ All notable changes to `mapsight/pulp` are documented here.
 
 ## Unreleased
 
+### Added
+
+- Add `Pulp::when()` to send the files that match a condition through a branch pipeline while the others pass unchanged. With `false` the branch is never built. The branch gets all matching files as one stream, so collecting handlers work across files; with `skipExceptions` a failing branch pushes none of its output, and with `keepInput` the matching files pass as well, so the branch only adds files.
+- Add `Pulp::manifest()` to pass files through and push one more file that lists them, such as a feed index. Its content is an array built by optional entry and document mappers.
+
 ## 1.4.0 - 2026-11-20
 
 ### Added

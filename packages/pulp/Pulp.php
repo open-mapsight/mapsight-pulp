@@ -12,6 +12,7 @@ use OpenMapsight\pulp\File;
 use OpenMapsight\pulp\FileSwitchHandler;
 use OpenMapsight\pulp\FilterHandler;
 use OpenMapsight\pulp\Handler;
+use OpenMapsight\pulp\ManifestHandler;
 use OpenMapsight\pulp\MapHandler;
 use OpenMapsight\pulp\MergeHandler;
 use OpenMapsight\pulp\RepairDoubleEncodedUtf8Handler;
@@ -24,6 +25,7 @@ use OpenMapsight\pulp\SrcHandler;
 use OpenMapsight\pulp\SrcHttpHandler;
 use OpenMapsight\pulp\Utf8DecodeHandler;
 use OpenMapsight\pulp\Utf8EncodeHandler;
+use OpenMapsight\pulp\WhenHandler;
 use RuntimeException;
 
 class Pulp implements Handler
@@ -234,6 +236,28 @@ class Pulp implements Handler
         return new ResultsHandler($cb);
     }
 
+    /**
+     * Passes every file through unchanged and, at the end of the stream, pushes one more
+     * file `$fileName` that lists them, for example `feeds/index.json`.
+     *
+     * The manifest's `content` is an array: `$documentMapper($entries)` when given, else
+     * `['files' => $entries]`. Encode it downstream, for example with
+     * `PulpJSON::encodeJSON()`. The manifest is pushed even when no file passed.
+     *
+     * @param (callable(pulp\File): ?array)|null $entryMapper One entry per file, or `null` to
+     *        leave the file out. Entries keep the order of the files.
+     *        (default: `['fileName' => $file->fileName]`)
+     * @param (callable(list<array>): array)|null $documentMapper Builds the manifest content
+     *        from the entries. (default: `['files' => $entries]`)
+     */
+    public static function manifest(
+        string $fileName,
+        ?callable $entryMapper = null,
+        ?callable $documentMapper = null
+    ): ManifestHandler {
+        return new ManifestHandler($fileName, $entryMapper, $documentMapper);
+    }
+
     public static function serveHttp(): ServeHttpHandler
     {
         return new ServeHttpHandler();
@@ -248,6 +272,42 @@ class Pulp implements Handler
     public static function fileSwitch(array $patterns, ?callable $defaultCb = null): FileSwitchHandler
     {
         return new FileSwitchHandler($patterns, $defaultCb);
+    }
+
+    /**
+     * Sends the files that match `$condition` through `$branch` and passes the others
+     * through unchanged. The branch output continues downstream in place of the matching
+     * files.
+     *
+     * `$condition` is a bool or a callback that gets each file and returns a bool (any other
+     * return value is an error). With `false` the branch is never built or run. Otherwise
+     * the branch is built once when the stream starts and gets all matching files as one
+     * stream, so handlers that collect files (`results`, `PulpGeoJSON::merge`, …) see every
+     * matching file. A branch that runs without input, because no file matched, still ends
+     * normally.
+     *
+     * Matching files are streamed into the branch as they arrive. Files that do not match
+     * are pushed downstream immediately; the branch output follows when the stream ends.
+     *
+     * ## Options
+     * * `keepInput`: also passes the matching files through unchanged, so the branch output is
+     *   added to them instead of replacing them. The branch gets copies. (default: `false`)
+     * * `skipExceptions`: when building or running the branch throws, logs the error and
+     *   pushes none of the branch output. The matching files are dropped, unless `keepInput`
+     *   is set; the other files still pass. Exceptions from `$condition` are not skipped.
+     *   (default: `false`)
+     * * `logSkipExceptions`: (default: `"stderr"`)
+     *   * `false`: no logging
+     *   * `"stdout"`: log to stdout
+     *   * `"stderr"`: log to stderr
+     *
+     * @param bool|(callable(pulp\File): bool) $condition
+     * @param Pulp|(callable(Pulp): Pulp) $branch A pipeline, or a callback that gets a new
+     *        `Pulp` and returns the pipeline.
+     */
+    public static function when(bool|callable $condition, callable|Pulp $branch, array $options = []): WhenHandler
+    {
+        return new WhenHandler($condition, $branch, $options);
     }
 
     public function pipe(Handler $handler): static

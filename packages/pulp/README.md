@@ -10,7 +10,7 @@ Pulp moves `File` objects through a chain of handlers. Source handlers create fi
 - **Virtual files:** Handlers pass `OpenMapsight\pulp\File` objects with `fileName`, `srcFileName`, and dynamic metadata.
 - **Lazy file content:** Files from disk are not read until `$file->content` is accessed.
 - **Stream access:** Large-file handlers can call `$file->stream()` to read without loading full content.
-- **Branching:** Use `split`, `merge`, `shadow`, and `fileSwitch` for common flow-control patterns.
+- **Branching:** Use `split`, `merge`, `shadow`, `fileSwitch`, and `when` for common flow-control patterns.
 - **Extensible:** Implement handlers directly or build package-level helpers around them.
 
 ## Quick Start
@@ -173,6 +173,30 @@ Collects all files that reach this handler and calls the callback at the end.
 }))
 ```
 
+### Pulp::manifest($fileName, ?callable $entryMapper = null, ?callable $documentMapper = null)
+
+Passes every file through unchanged and, when the stream ends, pushes one more file named `$fileName` that lists them, for example an index of generated feeds.
+
+```php
+Pulp::start()
+    ->pipe(Pulp::src('.*\.json', __DIR__ . '/build/feeds'))
+    ->pipe(Pulp::dest(__DIR__ . '/public/feeds'))
+    ->pipe(Pulp::manifest(
+        'index.json',
+        static fn(File $file): array => ['href' => $file->fileName, 'bytes' => strlen($file->content)],
+        static fn(array $entries): array => ['version' => 1, 'feeds' => $entries],
+    ))
+    ->pipe(Pulp::filter(static fn(File $file): bool => $file->fileName === 'index.json'))
+    ->pipe(PulpJSON::encodeJSON())
+    ->pipe(Pulp::dest(__DIR__ . '/public/feeds'))
+    ->run();
+```
+
+- `$entryMapper(File $file): ?array` returns the entry for a file, or `null` to leave the file out of the manifest (it still passes). Default: `['fileName' => $file->fileName]`. It runs when the file reaches `manifest`, so later renames do not change the entry.
+- `$documentMapper(array $entries): array` builds the manifest content from the list of entries. Default: `['files' => $entries]`.
+- Entries keep the order of the files. Without files the manifest is still pushed, with an empty list.
+- The manifest's `content` is an array. Encode it before writing, for example with `PulpJSON::encodeJSON()` from `mapsight/pulp-json`.
+
 ### Pulp::split(...$pipelines)
 
 Feeds the same incoming files into multiple branch pipelines and merges each branch's results back into the main pipeline.
@@ -240,6 +264,53 @@ Routes files into different sub-pipelines by file name.
     '.*\.xml' => static fn(Pulp $p): Pulp => $p->pipe(/* XML handlers */),
 ], static fn(Pulp $p): Pulp => $p))
 ```
+
+### Pulp::when($condition, $branch, array $options = [])
+
+Runs a branch pipeline for some files only, or not at all, without leaving the pipeline. Files that match `$condition` go through `$branch`, and the branch output continues downstream in place of them. The other files pass unchanged.
+
+```php
+Pulp::start()
+    ->pipe(Pulp::src('.*\.geojson', __DIR__ . '/input'))
+    ->pipe(PulpJSON::decodeJSON())
+    ->pipe(Pulp::when($verbose, static fn(Pulp $p): Pulp => $p->pipe(Pulp::debug())))
+    ->pipe(Pulp::when(
+        static fn(File $file): bool => str_starts_with($file->fileName, 'stops/'),
+        static fn(Pulp $p): Pulp => $p->pipe(PulpGeoJSON::merge('stops.geojson')),
+        ['skipExceptions' => true],
+    ))
+    ->pipe(PulpJSON::encodeJSON())
+    ->pipe(Pulp::dest(__DIR__ . '/output'))
+    ->run();
+```
+
+Here `stops/*.geojson` become one `stops.geojson` and the other files are written as they are. If the merge fails, for example on a stop file that is not GeoJSON, nothing is pushed for the stops and the `stops.geojson` from the last good run stays in place.
+
+- `$condition` is `true`, `false`, or a callback that gets each file and returns a bool; any other return value is an error. With `false` the branch is never built or run, so its callback has no side effects.
+- `$branch` is a `Pulp`, or a callback that gets a new `Pulp` and returns it, as in `split`.
+- The branch is built once, when the stream starts, and gets all matching files as one stream. Handlers that collect files (`results`, `PulpGeoJSON::merge`, …) see every matching file, unlike inside `each` or `fileSwitch`. If no file matches, the branch still ends, so a collecting handler may push an empty result.
+
+Order: files that do not match are pushed downstream at once. Matching files are streamed into the branch as they arrive, but the branch output is pushed when the stream ends, after the other files, as with `split`.
+
+Options:
+
+- `keepInput`: also pass the matching files through unchanged, so the branch adds files instead of replacing them. The branch works on copies. Kept files are pushed at once, like files that do not match.
+- `skipExceptions`: if building the branch or any branch handler throws, at a file or at the end of the stream, log the error and push none of the branch output. The matching files are dropped, unless `keepInput` is set; the other files still pass. Errors in `$condition` and in handlers after `when` still fail the run.
+- `logSkipExceptions`: `stderr`, `stdout`, or `false`.
+
+Without `skipExceptions`, a branch error fails the run.
+
+Together the two options make an optional extra output that cannot break the main one:
+
+```php
+->pipe(Pulp::when(
+    $withReport,
+    static fn(Pulp $p): Pulp => $p->pipe(new ReportHandler('report.json')),
+    ['keepInput' => true, 'skipExceptions' => true],
+))
+```
+
+All files continue to the next step. With `$withReport`, `report.json` follows them, unless building it fails.
 
 ### Pulp::each($callback, array $options = [])
 
@@ -349,6 +420,7 @@ Pulp::start()
 | `filter` | the file | `true` to keep it | 0 or 1 | dropping files |
 | `each` | the file | a pipeline, run without input | any | work that needs handlers per file, such as fetching what a file names |
 | `fileSwitch` | a pipeline with the file as input | the pipeline | any | different handlers by file name |
+| `when` | the file, then a pipeline with every matching file as input | `true` to send the file into the branch, then the pipeline | 1 if it does not match, any from the branch | optional steps, or steps for some files only |
 | `split` | a pipeline with every file as input | the pipeline | any, per branch | several outputs from the same files |
 
 Prefer `map` and `filter` when plain PHP does the job. Reach for `each` when the work depends on the file and needs other handlers.
