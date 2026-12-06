@@ -327,6 +327,68 @@ class WhenHandlerTest extends TestCase
         $this->assertSame(['b.txt'], self::names($res));
     }
 
+    public function testKeepInputPassesMatchingFilesAndAddsTheBranchOutput(): void
+    {
+        $res = Pulp::start()
+            ->pipe(Pulp::when(
+                static fn(File $file): bool => str_ends_with($file->fileName, '.part'),
+                static fn(Pulp $p): Pulp => self::upper()($p)->pipe(new WhenHandlerTestJoinHandler('all.txt')),
+                ['keepInput' => true],
+            ))
+            ->run([self::file('1.part', 'a'), self::file('x.txt', 'x'), self::file('2.part', 'b')]);
+
+        $this->assertSame(['1.part', 'x.txt', '2.part', 'all.txt'], self::names($res));
+        $this->assertSame(['a', 'x', 'b', 'A,B'], array_map(static fn(File $f): string => $f->content, $res), 'the branch works on copies');
+    }
+
+    public function testKeepInputDoesNotDuplicateFilesWhenTheConditionIsFalse(): void
+    {
+        $res = Pulp::start()
+            ->pipe(Pulp::when(false, self::upper(), ['keepInput' => true]))
+            ->run([self::file('a.txt', 'a'), self::file('b.txt', 'b')]);
+
+        $this->assertSame(['a.txt', 'b.txt'], self::names($res));
+    }
+
+    public function testKeepInputWithSkipExceptionsKeepsTheInputOfAFailingBranch(): void
+    {
+        $res = Pulp::start()
+            ->pipe(Pulp::when(
+                true,
+                static fn(Pulp $p): Pulp => $p->pipe(new WhenHandlerTestJoinHandler('all.txt', true)),
+                ['keepInput' => true, 'skipExceptions' => true, 'logSkipExceptions' => false],
+            ))
+            ->run([self::file('a.txt', 'a'), self::file('b.txt', 'b')]);
+
+        $this->assertSame(['a.txt', 'b.txt'], self::names($res), 'only the branch output is missing');
+    }
+
+    public function testKeepInputWithSkipExceptionsKeepsTheInputWhenTheBranchCannotBeBuilt(): void
+    {
+        $res = Pulp::start()
+            ->pipe(Pulp::when(
+                true,
+                static fn(Pulp $p): string => 'no pipeline',
+                ['keepInput' => true, 'skipExceptions' => true, 'logSkipExceptions' => false],
+            ))
+            ->run([self::file('a.txt', 'a')]);
+
+        $this->assertSame(['a.txt'], self::names($res));
+    }
+
+    public function testKeepInputStillFailsTheRunWithoutSkipExceptions(): void
+    {
+        $this->expectException(RuntimeException::class);
+
+        Pulp::start()
+            ->pipe(Pulp::when(
+                true,
+                static fn(Pulp $p): Pulp => $p->pipe(new WhenHandlerTestJoinHandler('all.txt', true)),
+                ['keepInput' => true],
+            ))
+            ->run([self::file('a.txt', 'a')]);
+    }
+
     public function testSkipExceptionsDoesNotCatchDownstreamExceptions(): void
     {
         $this->expectException(LogicException::class);

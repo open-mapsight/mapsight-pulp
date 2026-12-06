@@ -10,7 +10,8 @@ use Throwable;
 
 /**
  * Sends the files that match a condition through a branch pipeline. The other files
- * pass through unchanged. See `Pulp::when()`.
+ * pass through unchanged, and with `keepInput` the matching files do as well. See
+ * `Pulp::when()`.
  */
 class WhenHandler extends AbstractHandler
 {
@@ -57,19 +58,27 @@ class WhenHandler extends AbstractHandler
             return;
         }
 
-        if ($this->failed || !$this->branch instanceof Pulp) {
-            // The branch failed with `skipExceptions`: drop the file like the branch's output.
-            return;
+        $keepInput = ($this->cp->options['keepInput'] ?? false) === true;
+
+        if (!$this->failed && $this->branch instanceof Pulp) {
+            // With `keepInput` the branch works on a copy, so it cannot change the file that passes.
+            $branchFile = $keepInput ? clone $file : $file;
+
+            try {
+                if (($firstHandler = $this->branch->getFirstHandler()) instanceof Handler) {
+                    $firstHandler->handleFile($branchFile);
+                } else {
+                    $this->branch->addResultFile($branchFile);
+                }
+            } catch (Throwable $err) {
+                $this->fail(new RuntimeException('when() branch failed on file "' . $file->fileName . '"', 0, $err));
+            }
         }
 
-        try {
-            if (($firstHandler = $this->branch->getFirstHandler()) instanceof Handler) {
-                $firstHandler->handleFile($file);
-            } else {
-                $this->branch->addResultFile($file);
-            }
-        } catch (Throwable $err) {
-            $this->fail(new RuntimeException('when() branch failed on file "' . $file->fileName . '"', 0, $err));
+        // Without `keepInput`, a file whose branch failed with `skipExceptions` is dropped like
+        // the branch's output.
+        if ($keepInput) {
+            $this->pushFile($file);
         }
     }
 

@@ -290,9 +290,12 @@ class Pulp implements Handler
      * are pushed downstream immediately; the branch output follows when the stream ends.
      *
      * ## Options
+     * * `keepInput`: also passes the matching files through unchanged, so the branch output is
+     *   added to them instead of replacing them. The branch gets copies. (default: `false`)
      * * `skipExceptions`: when building or running the branch throws, logs the error and
-     *   pushes none of the branch output. The matching files are dropped; the other files
-     *   still pass. Exceptions from `$condition` are not skipped. (default: `false`)
+     *   pushes none of the branch output. The matching files are dropped, unless `keepInput`
+     *   is set; the other files still pass. Exceptions from `$condition` are not skipped.
+     *   (default: `false`)
      * * `logSkipExceptions`: (default: `"stderr"`)
      *   * `false`: no logging
      *   * `"stdout"`: log to stdout

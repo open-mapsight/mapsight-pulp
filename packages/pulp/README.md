@@ -294,10 +294,23 @@ Order: files that do not match are pushed downstream at once. Matching files are
 
 Options:
 
-- `skipExceptions`: if building the branch or any branch handler throws, at a file or at the end of the stream, log the error and push none of the branch output. The matching files are dropped; the other files still pass. Errors in `$condition` and in handlers after `when` still fail the run.
+- `keepInput`: also pass the matching files through unchanged, so the branch adds files instead of replacing them. The branch works on copies. Kept files are pushed at once, like files that do not match.
+- `skipExceptions`: if building the branch or any branch handler throws, at a file or at the end of the stream, log the error and push none of the branch output. The matching files are dropped, unless `keepInput` is set; the other files still pass. Errors in `$condition` and in handlers after `when` still fail the run.
 - `logSkipExceptions`: `stderr`, `stdout`, or `false`.
 
 Without `skipExceptions`, a branch error fails the run.
+
+Together the two options make an optional extra output that cannot break the main one:
+
+```php
+->pipe(Pulp::when(
+    $withReport,
+    static fn(Pulp $p): Pulp => $p->pipe(new ReportHandler('report.json')),
+    ['keepInput' => true, 'skipExceptions' => true],
+))
+```
+
+All files continue to the next step. With `$withReport`, `report.json` follows them, unless building it fails.
 
 ### Pulp::each($callback, array $options = [])
 

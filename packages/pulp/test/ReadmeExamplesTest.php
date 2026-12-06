@@ -437,6 +437,32 @@ class ReadmeExamplesTest extends TestCase
         $this->assertSame('{"lines":[1]}', file_get_contents($workspace . '/output/lines.geojson'));
     }
 
+    public function testWhenKeepInputExample(): void
+    {
+        $file = static function (string $fileName, string $content): File {
+            $file = new File($fileName);
+            $file->content = $content;
+
+            return $file;
+        };
+
+        $run = static fn(bool $withReport, string $second = '{"id":2}'): array => array_map(
+            static fn(File $f): string => $f->fileName,
+            Pulp::start()
+                ->pipe(Pulp::when(
+                    $withReport,
+                    // stands in for a handler that builds one report from all files
+                    static fn(Pulp $p): Pulp => $p->pipe(new ReadmeMergeStandInHandler('report.json')),
+                    ['keepInput' => true, 'skipExceptions' => true, 'logSkipExceptions' => false],
+                ))
+                ->run([$file('a.json', '{"id":1}'), $file('b.json', $second)])
+        );
+
+        $this->assertSame(['a.json', 'b.json'], $run(false));
+        $this->assertSame(['a.json', 'b.json', 'report.json'], $run(true));
+        $this->assertSame(['a.json', 'b.json'], $run(true, 'broken'), 'a failing report does not hold back the files');
+    }
+
     public function testReadTransformWritePattern(): void
     {
         $workspace = $this->createWorkspace();
