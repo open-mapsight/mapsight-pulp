@@ -10,7 +10,7 @@ All notable changes to `mapsight/pulp-geojson` are documented here.
 - Add `PulpGeoJSON::setMembers()` to set or remove top-level members such as metadata or attribution, from an array or a callable that receives the collection and the file.
 - Add the `sourceMembers` option to `PulpGeoJSON::merge()`: the merged collection lists each input as `{fileName, features, ...members}` in a `sources` member, so values such as each input's `buildTimestamp` survive the merge.
 - Add the `withFile` option to `PulpGeoJSON::map()` and `PulpGeoJSON::filter()` to pass the file, and with it the collection's members, to the callback.
-- Add the `ensure` option to `PulpGeoJSON::split()` to always emit the named files, as empty collections when no feature was assigned to them. A split callback may now return `null` to drop a feature.
+- Add the `ensure` option to `PulpGeoJSON::split()` to always emit the named files, as empty collections when no feature was assigned to them. A split callback may now return `null` to drop a feature. The `members` option copies the named top-level members of the input, such as `buildTimestamp`, into every emitted file.
 - Add structured items and channels to `PulpGeoJSON::toRss()`: item mappers return arrays, the channel is an array of RSS elements (including an `atom:link` self link), and the `fileName` option renames the output.
 
 ### Changed

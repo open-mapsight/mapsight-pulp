@@ -146,6 +146,34 @@ class CollectionOptionsTest extends TestCase
         $this->assertSame('EPSG:4326', $byName['area-z.geojson']['crs']['properties']['name']);
     }
 
+    public function testSplitKeepsNamedMembers(): void
+    {
+        $res = Pulp::start()
+            ->pipe(Pulp::src(self::file('all.geojson', '2026-01-01T10:00:00+00:00', ['a1', 'b1'], true)))
+            ->pipe(PulpGeoJSON::split(
+                static fn(array $feature): string => 'area-' . $feature['properties']['group'] . '.geojson',
+                ['ensure' => ['area-z.geojson'], 'members' => ['buildTimestamp', 'missing']]
+            ))
+            ->run();
+
+        $this->assertCount(3, $res);
+        foreach ($res as $file) {
+            $this->assertSame('2026-01-01T10:00:00+00:00', $file->content['buildTimestamp'], $file->fileName);
+            $this->assertArrayNotHasKey('missing', $file->content);
+            $this->assertSame('FeatureCollection', $file->content['type']);
+        }
+    }
+
+    public function testSplitDropsOtherMembersByDefault(): void
+    {
+        $res = Pulp::start()
+            ->pipe(Pulp::src(self::file('all.geojson', '2026-01-01T10:00:00+00:00', ['a1'], true)))
+            ->pipe(PulpGeoJSON::split(static fn(array $feature): string => 'out.geojson'))
+            ->run();
+
+        $this->assertArrayNotHasKey('buildTimestamp', $res[0]->content);
+    }
+
     public function testSplitWithoutCrsAndWithoutInput(): void
     {
         $res = Pulp::start()
