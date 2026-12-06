@@ -69,6 +69,9 @@
         <testsuite name="pulp-gtfs">
             <directory>packages/pulp-gtfs/test</directory>
         </testsuite>
+        <testsuite name="pulp-ics">
+            <directory>packages/pulp-ics/test</directory>
+        </testsuite>
         <testsuite name="pulp-json">
             <directory>packages/pulp-json/test</directory>
         </testsuite>

@@ -57,6 +57,7 @@ jobs:
           - pulp-geocsv
           - pulp-geojson
           - pulp-gtfs
+          - pulp-ics
           - pulp-json
           - pulp-soap
           - pulp-tic

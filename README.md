@@ -16,6 +16,7 @@ Monorepo for Pulp packages - a stream-based file processing library for PHP, ins
 - **[pulp-search-index](packages/pulp-search-index):** Search index of GeoJSON features: build it, store it in a database, and search it.
 - **[pulp-zip](packages/pulp-zip):** ZIP archive helpers for Pulp pipelines.
 - **[pulp-geojson](packages/pulp-geojson):** Tools for handling, transforming, and converting GeoJSON data.
+- **[pulp-ics](packages/pulp-ics):** Write GeoJSON features as iCalendar (RFC 5545) files for calendar subscriptions.
 - **[pulp-xml](packages/pulp-xml):** Handlers for parsing and manipulating XML data.
 - **[pulp-json](packages/pulp-json):** Handlers for JSON and JSONP decoding and encoding.
 - **[pulp-geocsv](packages/pulp-geocsv):** Utility to convert CSV files with geographic data to GeoJSON.
