@@ -78,7 +78,8 @@ class File
      * Replace this file's backing content with a path on disk without loading it into memory.
      *
      * @param bool $unlinkOnDestruct Remove `$path` when the last File that shares
-     *        it is released, including clones.
+     *        it is released, including clones. Passing `false` for the path this
+     *        File already owns keeps that path on disk for every clone as well.
      */
     public function setContentPath(string $path, bool $unlinkOnDestruct = false): void
     {
@@ -86,14 +87,36 @@ class File
             throw new RuntimeException('Unable to load file "' . $path . '"');
         }
 
+        $owner = $this->___tempPath;
+        if ($owner instanceof SharedTempPath && $this->isSamePath($owner->getPath(), $path)) {
+            // Releasing the current owner would unlink the path we are switching to.
+            if (!$unlinkOnDestruct) {
+                $owner->keep();
+                $owner = null;
+            }
+        } else {
+            $owner = $unlinkOnDestruct ? new SharedTempPath($path) : null;
+        }
+
         unset($this->___data['content']);
         $this->___contentPath = $path;
-        $this->___tempPath = $unlinkOnDestruct ? new SharedTempPath($path) : null;
+        $this->___tempPath = $owner;
 
         $stats = @stat($path);
         if ($stats !== false) {
             $this->___data['stats'] = $stats;
         }
+    }
+
+    private function isSamePath(string $a, string $b): bool
+    {
+        if ($a === $b) {
+            return true;
+        }
+
+        $realA = realpath($a);
+
+        return $realA !== false && $realA === realpath($b);
     }
 
     /**

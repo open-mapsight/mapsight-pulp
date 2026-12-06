@@ -165,6 +165,46 @@ class FileTest extends TestCase
         $this->assertFileDoesNotExist($tmp2);
     }
 
+    public function testSetContentPathWithTheOwnedPathKeepsTheBackingFile(): void
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'pulp-file-test-');
+        $this->assertIsString($tmp);
+        file_put_contents($tmp, 'owned');
+
+        $f = File::fromPath($tmp, 'data.txt', true);
+        $clone = clone $f;
+
+        $f->setContentPath($tmp, true);
+        $this->assertFileExists($tmp);
+
+        unset($clone);
+        gc_collect_cycles();
+        $this->assertFileExists($tmp);
+        $this->assertSame('owned', $f->content);
+
+        unset($f);
+        gc_collect_cycles();
+        $this->assertFileDoesNotExist($tmp);
+    }
+
+    public function testSetContentPathCanReleaseOwnershipOfTheOwnedPath(): void
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'pulp-file-test-');
+        $this->assertIsString($tmp);
+        file_put_contents($tmp, 'owned');
+
+        try {
+            $f = File::fromPath($tmp, 'data.txt', true);
+            $f->setContentPath($tmp);
+
+            unset($f);
+            gc_collect_cycles();
+            $this->assertFileExists($tmp);
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
     public function testSettingStringContentClearsPathBackedState(): void
     {
         $tmp = tempnam(sys_get_temp_dir(), 'pulp-file-test-');

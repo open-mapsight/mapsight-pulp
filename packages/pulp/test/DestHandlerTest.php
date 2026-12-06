@@ -54,6 +54,63 @@ class DestHandlerFailingStreamFile extends File
     }
 }
 
+class DestHandlerPermissionProbeStreamWrapper
+{
+    public $context;
+
+    public static string $probeDirectory = '';
+
+    /** @var list<int> */
+    public static array $tempFileModes = [];
+
+    private bool $done = false;
+
+    public function stream_open(string $path, string $mode, int $options, ?string &$openedPath): bool
+    {
+        $this->done = false;
+
+        return true;
+    }
+
+    public function stream_read(int $count): string
+    {
+        if ($this->done) {
+            return '';
+        }
+
+        clearstatcache();
+        foreach (glob(self::$probeDirectory . '/.*.pulp-tmp-*') ?: [] as $tmpPath) {
+            self::$tempFileModes[] = fileperms($tmpPath) & 0o777;
+        }
+        $this->done = true;
+
+        return 'secret';
+    }
+
+    public function stream_eof(): bool
+    {
+        return $this->done;
+    }
+
+    public function stream_stat(): array
+    {
+        return [];
+    }
+}
+
+class DestHandlerPermissionProbeFile extends File
+{
+    public function stream()
+    {
+        $stream = fopen('pulppermprobe://payload', 'rb');
+        if ($stream === false) {
+            throw new RuntimeException('Unable to open probe stream');
+        }
+
+        return $stream;
+    }
+}
+
 class DestHandlerTest extends TestCase
 {
     /** @var list<string> */
@@ -255,6 +312,63 @@ class DestHandlerTest extends TestCase
 
         $this->assertSame('keep-my-bytes', file_get_contents($path));
         $this->assertSame(['same.txt'], $this->listEntries($dir));
+    }
+
+    public function testTemporaryFileIsPrivateAndTargetPermissionsArePreserved(): void
+    {
+        $dir = $this->createTempDir();
+        $target = $dir . '/private.txt';
+        file_put_contents($target, 'old');
+        chmod($target, 0o600);
+
+        if (!in_array('pulppermprobe', stream_get_wrappers(), true)) {
+            stream_wrapper_register('pulppermprobe', DestHandlerPermissionProbeStreamWrapper::class);
+        }
+        DestHandlerPermissionProbeStreamWrapper::$probeDirectory = $dir;
+        DestHandlerPermissionProbeStreamWrapper::$tempFileModes = [];
+
+        $previousUmask = umask(0o022);
+        try {
+            Pulp::start()
+                ->pipe(Pulp::src(new DestHandlerPermissionProbeFile('private.txt')))
+                ->pipe(Pulp::dest($dir))
+                ->run();
+
+            Pulp::start()
+                ->pipe(Pulp::src(new DestHandlerPermissionProbeFile('public.txt')))
+                ->pipe(Pulp::dest($dir))
+                ->run();
+        } finally {
+            umask($previousUmask);
+        }
+
+        $this->assertSame([0o600, 0o600], DestHandlerPermissionProbeStreamWrapper::$tempFileModes);
+        clearstatcache();
+        $this->assertSame('secret', file_get_contents($target));
+        $this->assertSame(0o600, fileperms($target) & 0o777);
+        $this->assertSame(0o644, fileperms($dir . '/public.txt') & 0o777);
+        $this->assertSame(['private.txt', 'public.txt'], $this->listEntries($dir));
+    }
+
+    public function testWritesThroughSymlinkedTarget(): void
+    {
+        $dir = $this->createTempDir();
+        $realDir = $this->createTempDir();
+        $realTarget = $realDir . '/real.txt';
+        file_put_contents($realTarget, 'old');
+        symlink($realTarget, $dir . '/link.txt');
+
+        $file = new File('link.txt');
+        $file->content = 'new';
+
+        Pulp::start()
+            ->pipe(Pulp::src($file))
+            ->pipe(Pulp::dest($dir))
+            ->run();
+
+        $this->assertTrue(is_link($dir . '/link.txt'));
+        $this->assertSame('new', file_get_contents($realTarget));
+        $this->assertSame(['real.txt'], $this->listEntries($realDir));
     }
 
     public function testHandleLogicallyEmptyOption(): void

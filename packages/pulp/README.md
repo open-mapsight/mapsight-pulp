@@ -130,6 +130,8 @@ $cacheDir = Pulp::ensureDirectory(__DIR__ . '/cache');
 
 Writes incoming files atomically into `$directory` using each file's `fileName`. Each file is written to a unique temporary file in the destination directory and moved into place with `rename()`, cleaning up the temporary file on error so readers never observe partial or truncated output. Path-backed files are streamed in chunks without loading their full contents into memory.
 
+The replacement keeps the permissions of the file it replaces and writes through a symlinked target. It needs write access to the destination directory and does not keep the replaced file's owner or hard links.
+
 ```php
 ->pipe(Pulp::dest(__DIR__ . '/result'))
 ```

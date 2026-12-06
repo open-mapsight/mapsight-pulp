@@ -38,8 +38,17 @@ class DestHandler extends AbstractHandler
     private function writeFile(File $file): void
     {
         $dest = $this->cp->directory . '/' . $file->fileName;
+        Utils::ensureDirectory(dirname($dest), 0o777);
+
+        // Write through a symlinked target like a plain fopen() would, instead of
+        // replacing the link itself with the renamed temporary file.
+        if (is_link($dest)) {
+            $resolved = realpath($dest);
+            if ($resolved !== false) {
+                $dest = $resolved;
+            }
+        }
         $destDir = dirname($dest);
-        Utils::ensureDirectory($destDir, 0o777);
 
         if (
             isset(
@@ -69,6 +78,7 @@ class DestHandler extends AbstractHandler
         $tmpPath = null;
         $handle = null;
         $renamed = false;
+        $umask = umask();
 
         try {
             [$tmpPath, $handle] = $this->createTempFile($destDir, basename($dest));
@@ -107,10 +117,19 @@ class DestHandler extends AbstractHandler
                 $source = null;
             }
 
-            if ($isPlainFile && is_file($dest) && !is_link($dest)) {
-                $existingPerms = @fileperms($dest);
-                if ($existingPerms !== false) {
-                    @chmod($tmpPath, $existingPerms & 0o777);
+            if ($isPlainFile) {
+                // The temporary file was created private; publish it with the
+                // permissions of the file it replaces, or the umask default.
+                $mode = 0o666 & ~$umask;
+                if (is_file($dest)) {
+                    $existingPerms = @fileperms($dest);
+                    if ($existingPerms !== false) {
+                        $mode = $existingPerms & 0o777;
+                    }
+                }
+
+                if (@chmod($tmpPath, $mode) === false) {
+                    throw new RuntimeException('Unable to set permissions on temporary file for "' . $dest . '"');
                 }
             }
 
@@ -134,7 +153,8 @@ class DestHandler extends AbstractHandler
 
     /**
      * Create a unique temporary file in the destination directory so `rename()` is atomic
-     * on the same filesystem and respects the process umask.
+     * on the same filesystem. Local files are created owner-only so content is never
+     * readable by others before the final permissions are applied.
      *
      * @return array{0: string, 1: resource}
      */
@@ -148,7 +168,12 @@ class DestHandler extends AbstractHandler
 
         for ($attempt = 0; $attempt < 16; $attempt++) {
             $tmpPath = $directory . '/.' . $safeBase . '.pulp-tmp-' . getmypid() . '-' . bin2hex(random_bytes(8));
-            $handle = @fopen($tmpPath, 'xb');
+            $previousUmask = umask(0o077);
+            try {
+                $handle = @fopen($tmpPath, 'xb');
+            } finally {
+                umask($previousUmask);
+            }
             if ($handle !== false) {
                 return [$tmpPath, $handle];
             }
@@ -168,7 +193,7 @@ class DestHandler extends AbstractHandler
     {
         while (!feof($source)) {
             $chunk = @fread($source, 65536);
-            if ($chunk === false) {
+            if ($chunk === false || ($chunk === '' && !feof($source))) {
                 throw new RuntimeException('Unable to read source content for "' . $dest . '"');
             }
             if ($chunk !== '') {
