@@ -40,11 +40,12 @@ class ReprojectStreamHandler extends AbstractHandler
     {
         $destProjection = (string) ($this->cp->destProjection ?? 'EPSG:4326');
         $options = is_array($this->cp->options) ? $this->cp->options : [];
+        $fileName = (string) $file->fileName;
 
         GeoJsonStreamHelper::processFile(
             $file,
-            static function ($inputStream, $outputStream) use ($destProjection, $options): void {
-                self::reprojectStream($inputStream, $outputStream, $destProjection, $options);
+            static function ($inputStream, $outputStream) use ($destProjection, $options, $fileName): void {
+                self::reprojectStream($inputStream, $outputStream, $destProjection, $options, $fileName);
             }
         );
 
@@ -63,6 +64,7 @@ class ReprojectStreamHandler extends AbstractHandler
         $outputStream,
         string $destProjection = 'EPSG:4326',
         array $options = [],
+        string $fileName = '',
     ): int {
         $jsonFlags = isset($options['jsonFlags']) && is_int($options['jsonFlags'])
             ? $options['jsonFlags']
@@ -106,6 +108,8 @@ class ReprojectStreamHandler extends AbstractHandler
                 $writer->beginFeatures();
                 $startedFeatures = true;
             }
+
+            GeoJsonStreamHelper::assertFeatureElement($feature, $fileName);
 
             $reprojected = GeoJsonReproject::reprojectFeature(
                 $feature,

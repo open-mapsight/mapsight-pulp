@@ -6,10 +6,10 @@ namespace OpenMapsight\pulpgeojson;
 
 use Generator;
 use OpenMapsight\pulp\AbstractHandler;
+use OpenMapsight\pulp\CsvRecordReader;
 use OpenMapsight\pulp\File;
 use OpenMapsight\pulpgeojson\Streaming\FeatureCollectionStreamWriter;
 use OpenMapsight\pulpgeojson\Streaming\GeoJsonStreamHelper;
-use RuntimeException;
 
 /**
  * Constant-memory streaming CSV-to-GeoJSON FeatureCollection handler.
@@ -114,74 +114,25 @@ class FromCsvStreamHandler extends AbstractHandler
         string $lineSeparator,
         string $quoteChar,
     ): Generator {
-        $isFirstRow = true;
-
-        if ($lineSeparator === "\n" || $lineSeparator === "\r\n") {
-            while (($row = fgetcsv($stream, 0, $fieldSeparator, $quoteChar, '')) !== false) {
-                if ($row === [null]) {
-                    continue;
-                }
-
-                yield self::normalizeRow($row, $isFirstRow);
-                $isFirstRow = false;
-            }
-
-            return;
-        }
-
-        if ($lineSeparator === '') {
-            throw new RuntimeException('Line separator must not be empty');
-        }
-
-        $buffer = '';
-        $sepLen = strlen($lineSeparator);
-
-        while (!feof($stream)) {
-            $chunk = @fread($stream, 65536);
-            if ($chunk === false) {
-                throw new RuntimeException('Unable to read CSV stream');
-            }
-            if ($chunk === '') {
-                break;
-            }
-
-            $buffer .= $chunk;
-
-            while (($sepPos = strpos($buffer, $lineSeparator)) !== false) {
-                $line = substr($buffer, 0, $sepPos);
-                $buffer = substr($buffer, $sepPos + $sepLen);
-                if ($line === '') {
-                    continue;
-                }
-
-                $items = str_getcsv($line, $fieldSeparator, $quoteChar, '');
-                yield self::normalizeRow($items, $isFirstRow);
-                $isFirstRow = false;
-            }
-        }
-
-        if ($buffer !== '') {
-            $items = str_getcsv($buffer, $fieldSeparator, $quoteChar, '');
-            yield self::normalizeRow($items, $isFirstRow);
+        foreach (CsvRecordReader::read($stream, $fieldSeparator, $lineSeparator, $quoteChar) as $row) {
+            yield self::normalizeRow($row);
         }
     }
 
     /**
-     * @param array<int, string|null> $row
+     * Match `fromCsv()`: decode ISO-8859-1 fields and remove backslash escapes.
+     *
+     * @param list<string> $row
      * @return list<string>
      */
-    private static function normalizeRow(array $row, bool $stripBom): array
+    private static function normalizeRow(array $row): array
     {
         $normalized = [];
-        foreach (array_values($row) as $index => $item) {
-            $value = (string) ($item ?? '');
-            if ($stripBom && $index === 0 && str_starts_with($value, "\xEF\xBB\xBF")) {
-                $value = substr($value, 3);
-            }
+        foreach ($row as $value) {
             if ($value !== '' && !mb_check_encoding($value, 'UTF-8')) {
                 $value = mb_convert_encoding($value, 'UTF-8', 'ISO-8859-1');
             }
-            $normalized[] = $value;
+            $normalized[] = stripslashes($value);
         }
 
         return $normalized;

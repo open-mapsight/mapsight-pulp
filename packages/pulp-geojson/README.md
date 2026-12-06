@@ -46,7 +46,11 @@ Pulp::start()
     ->run();
 ```
 
-Low-level streaming primitives (`FeatureCollectionStreamReader`, `FeatureCollectionStreamWriter`, and `ReprojectStreamHandler::reprojectStream()`) are also available under `OpenMapsight\pulpgeojson\Streaming`.
+Features are decoded as associative arrays, like `PulpJSON::decodeJSON()` does, so callbacks receive the same arrays as in memory. As with `PulpJSON::encodeJSON()`, empty or list-like nested objects are written as JSON arrays; only an empty top-level `properties` object is kept as `{}`.
+
+`fromCsvStream()` reads CSV like `fromCsv()` (backslash escapes are removed), but a quoted field may contain the line separator, and a UTF-8 BOM is dropped.
+
+Low-level streaming primitives are also available: `FeatureCollectionStreamReader` and `FeatureCollectionStreamWriter` under `OpenMapsight\pulpgeojson\Streaming`, and `ReprojectStreamHandler::reprojectStream()` / `FromCsvStreamHandler::convertStream()` for raw streams.
 
 ## Requirements
 

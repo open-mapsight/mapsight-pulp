@@ -259,6 +259,74 @@ class StreamingGeoJsonTest extends TestCase
             ->run();
     }
 
+    public function testReprojectStreamRejectsNonFeatureElement(): void
+    {
+        $file = new File('non-feature.geojson');
+        $file->content = '{"type":"FeatureCollection","features":[{"type":"Point","coordinates":[0,0]}]}';
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unsupported element type("Point"');
+
+        Pulp::start()
+            ->pipe(Pulp::src($file))
+            ->pipe(PulpGeoJSON::reprojectStream('EPSG:3857'))
+            ->run();
+    }
+
+    public function testFromCsvStreamHandlesQuotedSeparatorsBomAndToCsvEscapes(): void
+    {
+        $mapper = static fn(array $row, array $cols): array => [
+            'type' => 'Feature',
+            'properties' => array_combine($cols, $row),
+            'geometry' => null,
+        ];
+
+        // Custom line separator inside a quoted field.
+        $custom = new File('custom.csv');
+        $custom->content = 'name,note|Alpha,"One|Two"|';
+        $customRes = Pulp::start()
+            ->pipe(Pulp::src($custom))
+            ->pipe(PulpGeoJSON::fromCsvStream(',', '|', '"', $mapper))
+            ->run();
+        $customDecoded = json_decode($customRes[0]->content, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame([['name' => 'Alpha', 'note' => 'One|Two']], array_column($customDecoded['features'], 'properties'));
+
+        // BOM in front of a quoted first header.
+        $bom = new File('bom.csv');
+        $bom->content = "\xEF\xBB\xBF\"name\";value\nAlpha;1\n";
+        $bomRes = Pulp::start()
+            ->pipe(Pulp::src($bom))
+            ->pipe(PulpGeoJSON::fromCsvStream(';', "\n", '"', $mapper))
+            ->run();
+        $bomDecoded = json_decode($bomRes[0]->content, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['name' => 'Alpha', 'value' => '1'], $bomDecoded['features'][0]['properties']);
+
+        // toCsv() escapes field separators with backslashes, which fromCsv() removes again.
+        $csv = "\"name\";\"_geometry\"\n\"A\\;B\";\"POINT(10.5 52.25)\"\n";
+
+        $inMemoryFile = new File('round-trip.csv');
+        $inMemoryFile->content = $csv;
+        $inMemory = Pulp::start()
+            ->pipe(Pulp::src($inMemoryFile))
+            ->pipe(PulpGeoJSON::fromCsv())
+            ->run()[0]->content;
+
+        $streamFile = new File('round-trip.csv');
+        $streamFile->content = $csv;
+        $streamed = json_decode(
+            Pulp::start()
+                ->pipe(Pulp::src($streamFile))
+                ->pipe(PulpGeoJSON::fromCsvStream())
+                ->run()[0]->content,
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $this->assertSame('A;B', $streamed['features'][0]['properties']['name']);
+        $this->assertSame($inMemory['features'], $streamed['features']);
+    }
+
     public function testReprojectStreamRejectsConflictingTrailingCrsAfterFeatures(): void
     {
         $file = new File('trailing-crs.geojson');

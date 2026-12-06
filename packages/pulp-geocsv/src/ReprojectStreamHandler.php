@@ -11,6 +11,7 @@ use geoPHP;
 use InvalidArgumentException;
 use OpenMapsight\GeoJsonReproject;
 use OpenMapsight\pulp\AbstractHandler;
+use OpenMapsight\pulp\CsvRecordReader;
 use OpenMapsight\pulp\File;
 use OpenMapsight\pulpgeocsv\Domain\ProjectionInfo;
 use OpenMapsight\pulpgeocsv\Domain\ReprojectMissingColumnException;
@@ -140,6 +141,13 @@ class ReprojectStreamHandler extends AbstractHandler
         $outQc = (string) ($options['outputQuoteChar'] ?? $inQc);
         $alwaysIncludeErrors = ($options['alwaysIncludeErrorsColumn'] ?? false) === true;
 
+        if (strlen($outFs) !== 1 || strlen($outQc) !== 1) {
+            throw new InvalidArgumentException('Output field separator and quote character must be single bytes');
+        }
+        if ($outLs === '') {
+            throw new InvalidArgumentException('Output line separator must not be empty');
+        }
+
         $activePath = tempnam(sys_get_temp_dir(), 'pulp-geocsv-');
         if ($activePath === false) {
             throw new RuntimeException('Unable to create temporary CSV file');
@@ -158,12 +166,13 @@ class ReprojectStreamHandler extends AbstractHandler
 
         try {
             $columns = null;
+            $inputColumns = [];
             $errorsColumnIndex = null;
             $hadAnyError = false;
             $writtenDataRows = 0;
             $existingErrorsCol = false;
 
-            foreach (self::readRows($inputStream, $inFs, $inLs, $inQc) as $row) {
+            foreach (self::readInputRows($inputStream, $inFs, $inLs, $inQc) as $row) {
                 if ($columns === null) {
                     $columns = [];
                     foreach ($row as $index => $columnName) {
@@ -172,6 +181,8 @@ class ReprojectStreamHandler extends AbstractHandler
                             : $columnName;
                     }
 
+                    // Input lookups use the source header, before output columns are added.
+                    $inputColumns = $columns;
                     $existingErrorsCol = array_search(ReprojectHandler::COLUMN_NAME_ERRORS, $columns, true);
                     self::addMissingOutputColumns($columns, $output);
 
@@ -186,7 +197,7 @@ class ReprojectStreamHandler extends AbstractHandler
                 }
 
                 $rowErrors = [];
-                $inputGeometry = self::readInputGeometry($input, $columns, $row);
+                $inputGeometry = self::readInputGeometry($input, $inputColumns, $row);
                 $reprojectedGeometry = self::reprojectGeometry($input, $output, $inputGeometry, $rowErrors);
 
                 $targetWidth = count($columns);
@@ -308,7 +319,7 @@ class ReprojectStreamHandler extends AbstractHandler
             self::writeCsvRow($newStream, $newColumns, $fs, $qc, $ls);
 
             $skippedHeader = false;
-            foreach (self::readRows($sourceStream, $fs, $ls, $qc) as $priorRow) {
+            foreach (CsvRecordReader::read($sourceStream, $fs, $ls, $qc) as $priorRow) {
                 if (!$skippedHeader) {
                     $skippedHeader = true;
                     continue;
@@ -593,86 +604,29 @@ class ReprojectStreamHandler extends AbstractHandler
     }
 
     /**
+     * Read source rows like `fromCsv()`: ISO-8859-1 fields are decoded and
+     * backslash escapes are removed.
+     *
      * @param resource $stream
      * @return Generator<int, list<string>, void, void>
      */
-    private static function readRows(
+    private static function readInputRows(
         $stream,
         string $fieldSeparator,
         string $lineSeparator,
         string $quoteChar,
     ): Generator {
-        $isFirstRow = true;
-
-        if ($lineSeparator === "\n" || $lineSeparator === "\r\n") {
-            while (($row = fgetcsv($stream, 0, $fieldSeparator, $quoteChar, '')) !== false) {
-                if ($row === [null]) {
-                    continue;
+        foreach (CsvRecordReader::read($stream, $fieldSeparator, $lineSeparator, $quoteChar) as $row) {
+            $normalized = [];
+            foreach ($row as $value) {
+                if ($value !== '' && !mb_check_encoding($value, 'UTF-8')) {
+                    $value = mb_convert_encoding($value, 'UTF-8', 'ISO-8859-1');
                 }
-
-                yield self::normalizeRow($row, $isFirstRow);
-                $isFirstRow = false;
+                $normalized[] = stripslashes($value);
             }
 
-            return;
+            yield $normalized;
         }
-
-        if ($lineSeparator === '') {
-            throw new RuntimeException('Line separator must not be empty');
-        }
-
-        $buffer = '';
-        $sepLen = strlen($lineSeparator);
-
-        while (!feof($stream)) {
-            $chunk = @fread($stream, 65536);
-            if ($chunk === false) {
-                throw new RuntimeException('Unable to read CSV stream');
-            }
-            if ($chunk === '') {
-                break;
-            }
-
-            $buffer .= $chunk;
-
-            while (($sepPos = strpos($buffer, $lineSeparator)) !== false) {
-                $line = substr($buffer, 0, $sepPos);
-                $buffer = substr($buffer, $sepPos + $sepLen);
-                if ($line === '') {
-                    continue;
-                }
-
-                $items = str_getcsv($line, $fieldSeparator, $quoteChar, '');
-                yield self::normalizeRow($items, $isFirstRow);
-                $isFirstRow = false;
-            }
-        }
-
-        if ($buffer !== '') {
-            $items = str_getcsv($buffer, $fieldSeparator, $quoteChar, '');
-            yield self::normalizeRow($items, $isFirstRow);
-        }
-    }
-
-    /**
-     * @param array<int, string|null> $row
-     * @return list<string>
-     */
-    private static function normalizeRow(array $row, bool $stripBom): array
-    {
-        $normalized = [];
-        foreach (array_values($row) as $index => $item) {
-            $value = (string) ($item ?? '');
-            if ($stripBom && $index === 0 && str_starts_with($value, "\xEF\xBB\xBF")) {
-                $value = substr($value, 3);
-            }
-            if ($value !== '' && !mb_check_encoding($value, 'UTF-8')) {
-                $value = mb_convert_encoding($value, 'UTF-8', 'ISO-8859-1');
-            }
-            $normalized[] = $value;
-        }
-
-        return $normalized;
     }
 
     /**
@@ -686,9 +640,34 @@ class ReprojectStreamHandler extends AbstractHandler
         string $enclosure,
         string $eol,
     ): void {
-        if (fputcsv($stream, $fields, $delimiter, $enclosure, '', $eol) === false) {
-            throw new RuntimeException('Unable to write CSV row');
+        self::writeAll($stream, self::formatCsvRow($fields, $delimiter, $enclosure, $eol));
+    }
+
+    /**
+     * Format a row like `fputcsv()` without an escape character, but also enclose
+     * fields that contain a custom line separator. The result goes through
+     * `writeAll()`, so a short write cannot leave a truncated row behind.
+     *
+     * @param list<string> $fields
+     */
+    private static function formatCsvRow(array $fields, string $delimiter, string $enclosure, string $eol): string
+    {
+        if ($fields === ['']) {
+            // A lone empty field would otherwise produce a blank record, which readers skip.
+            return $enclosure . $enclosure . $eol;
         }
+
+        $special = $delimiter . $enclosure . "\n\r\t ";
+        $formatted = [];
+        foreach ($fields as $field) {
+            $field = (string) $field;
+            if (strpbrk($field, $special) !== false || str_contains($field, $eol)) {
+                $field = $enclosure . str_replace($enclosure, $enclosure . $enclosure, $field) . $enclosure;
+            }
+            $formatted[] = $field;
+        }
+
+        return implode($delimiter, $formatted) . $eol;
     }
 
     /**

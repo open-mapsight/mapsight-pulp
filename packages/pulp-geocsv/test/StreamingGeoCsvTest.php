@@ -9,6 +9,7 @@ use OpenMapsight\pulpgeocsv\Domain\ProjectionInfo;
 use OpenMapsight\pulpgeocsv\Domain\ReprojectMissingColumnException;
 use OpenMapsight\pulpgeocsv\ReprojectHandler;
 use OpenMapsight\pulpgeocsv\ReprojectStreamHandler;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class StreamingGeoCsvTest extends TestCase
@@ -312,6 +313,107 @@ class StreamingGeoCsvTest extends TestCase
         $this->assertSame('Alpha', $rows[1][0]);
         $this->assertEqualsWithDelta(1113194.907932, (float) $rows[1][3], 0.01);
         $this->assertSame('Beta', $rows[2][0]);
+    }
+
+    public function testReprojectStreamQuotesCustomLineSeparatorThroughErrorsRewrite(): void
+    {
+        $input = ProjectionInfo::build(ProjectionInfo::TYPE_X_Y, 'x', 'y', null, null, 'EPSG:4326', '.', ',');
+        $output = ProjectionInfo::build(ProjectionInfo::TYPE_XY, null, null, 'coords', null, 'EPSG:4326', '.', ' ');
+
+        $in = fopen('php://temp', 'r+b');
+        $out = fopen('php://temp', 'r+b');
+        $this->assertIsResource($in);
+        $this->assertIsResource($out);
+
+        // The quoted "A|B" spans the record separator; the late error forces a rewrite of prior rows.
+        fwrite($in, 'name,x,y|"A|B",10.5,52.25|Broken,,|');
+        rewind($in);
+
+        $count = ReprojectStreamHandler::reprojectStream($in, $out, $input, $output, [
+            'fieldSeparator' => ',',
+            'lineSeparator' => '|',
+        ]);
+        fclose($in);
+        rewind($out);
+        $result = stream_get_contents($out);
+        fclose($out);
+
+        $this->assertSame(2, $count);
+        $this->assertSame(
+            'name,x,y,coords,errors|"A|B",10.5,52.25,"10.5 52.25",|Broken,,,,"'
+            . ReprojectHandler::ERROR_PROJECTION_RETURNED_NULL . '"|',
+            $result
+        );
+    }
+
+    public function testReprojectStreamStripsBomBeforeQuotedCoordinateHeader(): void
+    {
+        $input = ProjectionInfo::build(ProjectionInfo::TYPE_X_Y, 'x', 'y', null, null, 'EPSG:4326', '.', ',');
+        $output = ProjectionInfo::build(ProjectionInfo::TYPE_XY, null, null, 'coords', null, 'EPSG:4326', '.', ' ');
+
+        $file = new File('bom.csv');
+        $file->content = "\xEF\xBB\xBF\"x\";y\n10.5;52.25\n";
+
+        $res = Pulp::start()
+            ->pipe(Pulp::src($file))
+            ->pipe(PulpGeoCSV::reprojectStream($input, $output))
+            ->run();
+
+        $this->assertSame(['x', 'y', 'coords'], $this->parseCsv($res[0]->content)[0]);
+        $this->assertSame(['10.5', '52.25', '10.5 52.25'], $this->parseCsv($res[0]->content)[1]);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function inPlaceMissingInputColumnDocuments(): iterable
+    {
+        yield 'missing column' => ["name;x\nA;10.5\n"];
+        yield 'extra field where the column would be added' => ["name;x\nA;10.5;52.25\n"];
+    }
+
+    #[DataProvider('inPlaceMissingInputColumnDocuments')]
+    public function testReprojectStreamInPlaceStillRequiresInputColumns(string $csv): void
+    {
+        $input = ProjectionInfo::build(ProjectionInfo::TYPE_X_Y, 'x', 'y', null, null, 'EPSG:4326', '.', ',');
+        $output = ProjectionInfo::build(ProjectionInfo::TYPE_X_Y, 'x', 'y', null, null, 'EPSG:3857', '.', ',');
+
+        $file = new File('in-place.csv');
+        $file->content = $csv;
+
+        $this->expectException(ReprojectMissingColumnException::class);
+        $this->expectExceptionMessage('Missing column: "y"');
+
+        Pulp::start()
+            ->pipe(Pulp::src($file))
+            ->pipe(PulpGeoCSV::reprojectStream($input, $output))
+            ->run();
+    }
+
+    public function testReprojectStreamMatchesInMemoryForBackslashes(): void
+    {
+        $csv = "name;x;y\nC:\\\\data\\\\a;13,4;52,5\n";
+
+        $input = ProjectionInfo::build(ProjectionInfo::TYPE_X_Y, 'x', 'y', null, null, 'EPSG:4326', ',', ',');
+        $output = ProjectionInfo::build(ProjectionInfo::TYPE_XY, null, null, 'coords', null, 'EPSG:3857', ',', '|');
+
+        $inMemFile = new File('places.csv');
+        $inMemFile->content = $csv;
+        $inMemory = Pulp::start()
+            ->pipe(Pulp::src($inMemFile))
+            ->pipe(PulpGeoCSV::fromCsv())
+            ->pipe(PulpGeoCSV::reproject($input, $output))
+            ->pipe(PulpGeoCSV::toCsv())
+            ->run();
+
+        $streamFile = new File('places.csv');
+        $streamFile->content = $csv;
+        $streamed = Pulp::start()
+            ->pipe(Pulp::src($streamFile))
+            ->pipe(PulpGeoCSV::reprojectStream($input, $output))
+            ->run();
+
+        $this->assertSame($inMemory[0]->content, $streamed[0]->content);
     }
 
     public function testBoundedMemoryOnLargeGeoCsvPipeline(): void

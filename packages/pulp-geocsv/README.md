@@ -51,3 +51,5 @@ Supported `$options`:
 - `fieldSeparator` (default `';'`), `lineSeparator` (default `"\n"`), `quoteChar` (default `'"'`)
 - `outputFieldSeparator`, `outputLineSeparator`, `outputQuoteChar` (default to the input dialect)
 - `alwaysIncludeErrorsColumn` (default `false`): emit the `errors` column unconditionally for guaranteed single-pass streaming even when errors occur late in the file.
+
+Rows are read like `fromCsv()` (backslash escapes are removed), but a quoted field may contain the line separator, and a UTF-8 BOM is dropped. On output, fields that contain the output line separator are quoted as well.
