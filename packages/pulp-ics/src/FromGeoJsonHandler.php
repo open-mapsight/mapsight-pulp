@@ -56,7 +56,8 @@ class FromGeoJsonHandler extends AbstractHandler
         }
 
         $this->featureToEvent = $featureToEvent(...);
-        $this->calendar = is_array($calendar) ? self::calendarSettings($calendar) : $calendar(...);
+        // An array callable such as [$feeds, 'calendar'] is an array too; settings arrays have string keys.
+        $this->calendar = is_callable($calendar) ? $calendar(...) : self::calendarSettings($calendar);
 
         $fileName = $options['fileName'] ?? null;
         if ($fileName !== null && !is_callable($fileName)) {

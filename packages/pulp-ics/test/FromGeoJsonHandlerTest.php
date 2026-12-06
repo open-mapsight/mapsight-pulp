@@ -376,6 +376,23 @@ class FromGeoJsonHandlerTest extends TestCase
         self::assertSame('PT12H', $calendar['X-PUBLISHED-TTL'][0]['value']);
     }
 
+    public function testCalendarAcceptsAnArrayCallable(): void
+    {
+        $calendars = new class {
+            public function forFile(array $collection, File $file): array
+            {
+                return ['name' => 'Events ' . basename($file->fileName, '.geojson')];
+            }
+        };
+
+        $calendar = $this->parse($this->runHandler(
+            static fn(): array => ['uid' => 'a', 'start' => '2026-05-01'],
+            calendar: [$calendars, 'forFile'],
+        )->content)['calendar'];
+
+        self::assertSame('Events area', $calendar['X-WR-CALNAME'][0]['text']);
+    }
+
     public function testCalendarDefaults(): void
     {
         $calendar = $this->parse($this->runHandler(static fn(): array => ['uid' => 'a', 'start' => '2026-05-01'])->content)['calendar'];
