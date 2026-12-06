@@ -10,6 +10,7 @@ GTFS helpers for Pulp pipelines, currently focused on generating clean GeoJSON f
 - **Bounding box filtering:** Limits output to stops inside a configured `[minLon, minLat, maxLon, maxLat]` bbox.
 - **Line enrichment:** Adds served lines and modes to stop features.
 - **Accessibility enrichment:** Maps `wheelchair_boarding` into normalized and legacy properties.
+- **Stop direction enrichment (opt-in):** Adds per-platform direction labels from headsigns and departure bearings from stop order or shapes.
 - **Presentation-neutral output:** Emits source/data properties only; applications can add icons, HTML descriptions, and other presentation fields afterwards.
 
 ## Installation
@@ -100,7 +101,7 @@ When this option is enabled, `shapes.txt` is no longer required for `lines` or `
 - `sourceName`: Human-readable source name in feature properties and collection metadata.
 - `documentationUrl`: Public documentation URL in collection metadata.
 - `publicSourceUrl`: Public source URL written to feature properties and collection metadata. Use this when the actual `sourceUrl` contains a private token.
-- `options`: Optional handler settings. Use `fallbackLineStringsFromStops` to derive simple route geometries from ordered stops when shapes are unavailable, and `files` to map non-standard GTFS file names.
+- `options`: Optional handler settings. Use `fallbackLineStringsFromStops` to derive simple route geometries from ordered stops when shapes are unavailable, `files` to map non-standard GTFS file names, and `stopDirections` to enable the stop direction pass described below.
 
 ## Stop Properties
 
@@ -118,6 +119,46 @@ Stop features include:
 - `stopCode`
 - `parentStation`
 - `departuresUrl` when configured
+- `stopDirectionLabels`, `stopDirectionBearings`, `stopDirectionBearingSources` and `stopDirections` when `stopDirections` is enabled
+
+## Stop Directions
+
+Enable an explicit enrichment pass that keeps `trip_headsign`, `stop_headsign` and `direction_id` per platform and computes the direction vehicles leave each platform:
+
+```php
+PulpGTFS::geoJson('stops', $sourceUrl, $bbox, options: [
+    'stopDirections' => [
+        'labelPrefix' => 'Towards ',
+        'topHeadsigns' => 2,
+    ],
+])
+```
+
+`true` enables the pass with defaults. Without the option, output is unchanged.
+
+Every stop feature then carries point-aligned arrays. A stop feature has one `Point`, so each array has exactly one entry; consumers that combine platforms into multi-point features can merge the detailed summaries with `StopDirections::merge()` and emit arrays in their own point order with `StopDirections::pointAlignedProperties()`.
+
+```json
+{
+  "stopDirectionLabels": ["Towards Northgate / Harbour"],
+  "stopDirectionBearings": [341],
+  "stopDirectionBearingSources": ["next-stop"],
+  "stopDirections": [{"stopIds": ["..."], "label": "...", "bearing": 341.4, "concentration": 1.0, "departures": 18, "terminating": 0, "headsigns": [], "branches": [], "vectors": {}, "sources": {}}]
+}
+```
+
+How values are derived:
+
+- **Headsigns:** `stop_headsign` first, then `trip_headsign`, then the name of the trip's last stop. Only trips that depart from the platform count; trips that end there do not label it.
+- **Ranking:** more trips first; ties go to the lowest line in natural order (`1` before `3` before `10`), then to the headsign text. Input row order never changes the result.
+- **Bearing per trip:** initial bearing from the platform to the next stop at a different position (`next-stop`). With `bearingMethod: 'shape'`, the shape tangent at the platform is used where the trip has a shape (`shape`); where a shape passes a platform twice (loops, out-and-back streets) the pass with the shortest run to the next stop wins.
+- **Termini:** a platform where trips only end gets the shape tangent if the shape runs on past it, e.g. into a turning loop (`terminus-shape`), else the incoming bearing + 180° (`terminus-reverse`). Platforms that also have departures ignore ending trips.
+- **Mean:** trip-weighted circular mean `atan2(Σ sin θ, Σ cos θ)`, so 350° and 10° give 0°, not 180°. `concentration` is the mean resultant length; below `minConcentration` (default `0.5`) the bearing is `null` with source `ambiguous`.
+- **No data:** platforms without usable trips get `null` label and bearing with source `none`; single-stop trips count as `isolated`, not as departing or ending. Values are never `NaN`.
+
+Options: `topHeadsigns` (2), `labelPrefix` (`''`), `labelSeparator` (`' / '`), `terminusLabel` (`null`), `minConcentration` (0.5), `bearingMethod` (`next-stop` or `shape`), `shapeLookaheadMeters` (30), `terminusShapeMinMeters` (15), `shapeMaxDistanceMeters` (50), `coincidentStopMeters` (1), `headsignNormalizer` (callable or `null`), `details` (`true`; set `false` to omit `stopDirections`).
+
+The pass streams `trips.txt` and `stop_times.txt` once more and keeps only the stop sequences of trips that serve the bbox. `shapes.txt` is optional for it: shapes are read only for terminating platforms, or for all departing trips with `bearingMethod: 'shape'`.
 
 ## Line Properties
 
