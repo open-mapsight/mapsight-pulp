@@ -12,6 +12,10 @@ All notable changes to `mapsight/pulp-geojson` are documented here.
 - Add the `withFile` option to `PulpGeoJSON::map()` and `PulpGeoJSON::filter()` to pass the file, and with it the collection's members, to the callback.
 - Add the `ensure` option to `PulpGeoJSON::split()` to always emit the named files, as empty collections when no feature was assigned to them. A split callback may now return `null` to drop a feature.
 - Add structured items and channels to `PulpGeoJSON::toRss()`: item mappers return arrays, the channel is an array of RSS elements (including an `atom:link` self link), and the `fileName` option renames the output.
+- Add `PulpGeoJSON::joinContaining()` to set a property of each feature to the polygons of a side input that contain it: the one with the representative point first, then those with other vertices. Holes and MultiPolygons are supported.
+- Add `PulpGeoJSON::joinWithin()` to set a property of each feature to the features of a side input within a geodesic distance, nearest first, optionally limited. A mapper of either join may return `null` to leave a match out.
+- Add `SpatialIndex` for the same queries without a pipeline: `containing()`, `within()`, `distanceTo()` and `groupBy()`, with a bounding-box grid prefilter. Side inputs and indexes must be WGS84 lon/lat; other `crs` values throw.
+- Depend on `mjaschen/phpgeo` for point-in-polygon tests and geodesic distances.
 
 ### Changed
 
