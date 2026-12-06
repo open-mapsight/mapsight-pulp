@@ -14,6 +14,8 @@ use OpenMapsight\pulpgeojson\FromArcGisJsonHandler;
 use OpenMapsight\pulpgeojson\FromCsvHandler;
 use OpenMapsight\pulpgeojson\FromGeoRssHandler;
 use OpenMapsight\pulpgeojson\FromKmlHandler;
+use OpenMapsight\pulpgeojson\JoinContainingHandler;
+use OpenMapsight\pulpgeojson\JoinWithinHandler;
 use OpenMapsight\pulpgeojson\MapHandler;
 use OpenMapsight\pulpgeojson\MergeHandler;
 use OpenMapsight\pulpgeojson\ReprojectHandler;
@@ -22,6 +24,7 @@ use OpenMapsight\pulpgeojson\SetMembersHandler;
 use OpenMapsight\pulpgeojson\SimplifyGeometriesToSinglePointHandler;
 use OpenMapsight\pulpgeojson\SliceHandler;
 use OpenMapsight\pulpgeojson\SortHandler;
+use OpenMapsight\pulpgeojson\SpatialIndex;
 use OpenMapsight\pulpgeojson\SplitHandler;
 use OpenMapsight\pulpgeojson\SpreadPointClustersHandler;
 use OpenMapsight\pulpgeojson\StatisticsHandler;
@@ -354,5 +357,50 @@ class PulpGeoJSON
     public static function filterDuplicateIds(): FilterDuplicateIdsHandler
     {
         return new FilterDuplicateIdsHandler();
+    }
+
+    /**
+     * Sets `properties[$property]` of each feature to the list of polygons that contain it,
+     * mapped with `$mapper` (default: the polygon's `properties`; null leaves it out), in the order of
+     * `SpatialIndex::containing()`: the polygon containing the representative point first,
+     * then those containing other vertices. Features without a match get an empty list.
+     *
+     * `$polygons` is a pipeline ending with decoded GeoJSON, a `SpatialIndex`, a
+     * FeatureCollection or a list of features, in WGS84 lon/lat. A pipeline or array is
+     * indexed once, on the first file.
+     *
+     * @param (callable(array $polygon): mixed)|null $mapper
+     * @param (callable(array $geometry): ?array)|null $anchor overrides the representative
+     *   point: returns a `[lon, lat]` position, a Point geometry or null
+     */
+    public static function joinContaining(
+        Pulp|SpatialIndex|array $polygons,
+        string $property,
+        ?callable $mapper = null,
+        ?callable $anchor = null,
+    ): JoinContainingHandler {
+        return new JoinContainingHandler($polygons, $property, $mapper, $anchor);
+    }
+
+    /**
+     * Sets `properties[$property]` of each feature to the list of features within `$meters`
+     * (geodesic) of it, nearest first, mapped with `$mapper` (default: the feature's
+     * `properties` plus `distance` in whole metres; null leaves it out). `$limit` keeps
+     * the nearest ones only and applies before the mapper.
+     *
+     * `$features` is a pipeline ending with decoded GeoJSON, a `SpatialIndex`, a
+     * FeatureCollection or a list of features, in WGS84 lon/lat. A pipeline or array is
+     * indexed once, on the first file.
+     *
+     * @param (callable(array $feature, float $distance): mixed)|null $mapper
+     */
+    public static function joinWithin(
+        Pulp|SpatialIndex|array $features,
+        float $meters,
+        string $property,
+        ?callable $mapper = null,
+        ?int $limit = null,
+    ): JoinWithinHandler {
+        return new JoinWithinHandler($features, $meters, $property, $mapper, $limit);
     }
 }

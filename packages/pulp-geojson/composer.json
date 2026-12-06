@@ -32,6 +32,7 @@
         "mapsight/geojson-reproject": "*",
         "mapsight/pulp": "*",
         "mapsight/pulp-json": "*",
+        "mjaschen/phpgeo": "^6.0",
         "phayes/geophp": "^1",
         "stepandalecky/kml-parser": "^0.2.2"
     },
