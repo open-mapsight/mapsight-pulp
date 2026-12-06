@@ -55,7 +55,7 @@ Pulp::start()
 
 - `setMembers(array|callable $members)`: a `null` value removes a member; `type` and `features` cannot be set.
 - `syncIds(['prefer' => null])`: copies a missing id from the other side and turns integer ids into strings. Two different ids stay untouched unless `prefer` is `"feature"` or `"properties"`. `setIds()` instead invents ids from `title` and suffixes duplicates.
-- `split($callback, ['ensure' => [...]])`: emits the named files even without features, e.g. one feed per area including quiet areas. The callback returns a file name, a list of names, or `null` to drop the feature.
+- `split($callback, ['ensure' => [...], 'members' => [...]])`: `ensure` emits the named files even without features, e.g. one feed per area including quiet areas. `members` names top-level members, such as `buildTimestamp`, that every emitted file takes over from the input; without it only `crs` is kept. The callback returns a file name, a list of names, or `null` to drop the feature.
 
 ## RSS Feeds
 

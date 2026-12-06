@@ -172,9 +172,13 @@ class PulpGeoJSON
      * ## Options
      * * `ensure`: File names that are emitted even when no feature was assigned to them, as empty
      *   FeatureCollections, e.g. one feed per area including quiet areas. (default: `[]`)
+     * * `members`: Names of top-level members that every emitted file takes over from the input,
+     *   e.g. `['buildTimestamp']`. With several input files, the last one that has the member
+     *   wins. (default: `[]`)
      *
      * @param {{
      *   ensure?: list<string>,
+     *   members?: list<string>,
      * }} [$options]
      */
     public static function split(callable $callback, array $options = []): SplitHandler
