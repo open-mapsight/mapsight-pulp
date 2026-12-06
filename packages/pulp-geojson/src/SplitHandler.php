@@ -17,18 +17,28 @@ class SplitHandler extends AbstractHandler
 
     protected function getConstructorParamDefs(): array
     {
-        return ['cb'];
+        return [
+            'cb',
+            [
+                'key' => 'options',
+                'default' => [
+                    'ensure' => [],
+                ],
+                'handler' => 'merge',
+            ],
+        ];
     }
 
     protected function createFile($fileName): void
     {
-        $this->result[$fileName] = GeoJsonReproject::setProjection(
-            [
-                'type' => 'FeatureCollection',
-                'features' => [],
-            ],
-            $this->projection
-        );
+        $content = [
+            'type' => 'FeatureCollection',
+            'features' => [],
+        ];
+
+        $this->result[$fileName] = $this->projection !== null
+            ? GeoJsonReproject::setProjection($content, $this->projection)
+            : $content;
     }
 
     protected function addFeatureToFile($fileName, $feature): void
@@ -55,6 +65,10 @@ class SplitHandler extends AbstractHandler
         foreach ($data['features'] as $feature) {
             $fileNames = $this->cp->cb($feature);
 
+            if ($fileNames === null) {
+                continue;
+            }
+
             if (is_string($fileNames)) {
                 $fileNames = [$fileNames];
             }
@@ -67,6 +81,12 @@ class SplitHandler extends AbstractHandler
 
     public function onEnd(): void
     {
+        foreach ($this->cp->options['ensure'] ?? [] as $fileName) {
+            if (!array_key_exists($fileName, $this->result)) {
+                $this->createFile($fileName);
+            }
+        }
+
         foreach ($this->result as $fileName => $content) {
             $file = new File($fileName);
             $file->content = $content;

@@ -18,12 +18,14 @@ use OpenMapsight\pulpgeojson\MapHandler;
 use OpenMapsight\pulpgeojson\MergeHandler;
 use OpenMapsight\pulpgeojson\ReprojectHandler;
 use OpenMapsight\pulpgeojson\SetIdsHandler;
+use OpenMapsight\pulpgeojson\SetMembersHandler;
 use OpenMapsight\pulpgeojson\SimplifyGeometriesToSinglePointHandler;
 use OpenMapsight\pulpgeojson\SliceHandler;
 use OpenMapsight\pulpgeojson\SortHandler;
 use OpenMapsight\pulpgeojson\SplitHandler;
 use OpenMapsight\pulpgeojson\SpreadPointClustersHandler;
 use OpenMapsight\pulpgeojson\StatisticsHandler;
+use OpenMapsight\pulpgeojson\SyncIdsHandler;
 use OpenMapsight\pulpgeojson\ToArcGisJsonHandler;
 use OpenMapsight\pulpgeojson\ToCsvHandler;
 use OpenMapsight\pulpgeojson\ToRssHandler;
@@ -36,6 +38,21 @@ class PulpGeoJSON
         return new ReprojectHandler($destProjection, $options);
     }
 
+    /**
+     * Merges all incoming GeoJSON files into one FeatureCollection named `$fileName`.
+     *
+     * ## Options
+     * * `includeSourceInformation`: Sets `properties.source` of every feature to the name of the
+     *   file it came from. (default: `false`)
+     * * `sourceMembers`: Names of top-level members to keep per input file, e.g.
+     *   `['buildTimestamp']`. When set, the result gets a `sources` member listing each input as
+     *   `{fileName, features, ...members}` in input order. (default: `[]`)
+     *
+     * @param {{
+     *   includeSourceInformation?: boolean,
+     *   sourceMembers?: list<string>,
+     * }} [$options]
+     */
     public static function merge(string $fileName, array $options = []): MergeHandler
     {
         return new MergeHandler($fileName, $options);
@@ -44,6 +61,20 @@ class PulpGeoJSON
     public static function addBuildInfo(): BuildInfoHandler
     {
         return new BuildInfoHandler();
+    }
+
+    /**
+     * Sets top-level members, e.g. metadata or attribution, of each FeatureCollection or Feature.
+     *
+     * `$members` is an array or a callable `(array $geoJson, File $file): array`. Members replace
+     * existing members of the same name; `null` removes a member. `type` and `features` cannot be
+     * set.
+     *
+     * @param array<string, mixed>|callable(array, \OpenMapsight\pulp\File): array<string, mixed> $members
+     */
+    public static function setMembers(array|callable $members): SetMembersHandler
+    {
+        return new SetMembersHandler($members);
     }
 
     public static function addStatistics(string|array|null $name = null): StatisticsHandler
@@ -65,10 +96,14 @@ class PulpGeoJSON
      * ## Options
      * * `skipExceptions`: If an exception is thrown in the handler, the corresponding feature is
      *   replaced with an "error feature". (default: `false`)
+     * * `withFile`: Also pass the file to the handler: `$handler($feature, $file)`. The file's
+     *   content is still the unfiltered collection, so members such as `buildTimestamp` are
+     *   available. (default: `false`)
      *
-     * @param {Fn($feature: Feature) -> boolean} [$handler]
+     * @param {Fn($feature: Feature[, $file: File]) -> boolean} [$handler]
      * @param {{
      *   skipExceptions?: boolean,
+     *   withFile?: boolean,
      * }} [$options]
      */
     public static function filter(?callable $handler = null, array $options = []): FilterHandler
@@ -102,10 +137,14 @@ class PulpGeoJSON
      * ## Options
      * * `skipExceptions`: If an exception is thrown in the handler, the corresponding feature is
      *   replaced with an "error feature". (default: `false`)
+     * * `withFile`: Also pass the file to the handler: `$handler($feature, $file)`. The file's
+     *   content is still the unmapped collection, so members such as `buildTimestamp` are
+     *   available. (default: `false`)
      *
-     * @param {Fn($feature: Feature) -> Feature} [$handler]
+     * @param {Fn($feature: Feature[, $file: File]) -> Feature} [$handler]
      * @param {{
      *   skipExceptions?: boolean,
+     *   withFile?: boolean,
      * }} [$options]
      */
     public static function map(?callable $handler = null, array $options = []): MapHandler
@@ -123,9 +162,21 @@ class PulpGeoJSON
         return new SliceHandler($start, $length);
     }
 
-    public static function split(callable $callback): SplitHandler
+    /**
+     * Distributes features into files by name. `$callback($feature)` returns a file name, a list
+     * of file names (the feature is copied into each), or `null` to drop the feature.
+     *
+     * ## Options
+     * * `ensure`: File names that are emitted even when no feature was assigned to them, as empty
+     *   FeatureCollections, e.g. one feed per area including quiet areas. (default: `[]`)
+     *
+     * @param {{
+     *   ensure?: list<string>,
+     * }} [$options]
+     */
+    public static function split(callable $callback, array $options = []): SplitHandler
     {
-        return new SplitHandler($callback);
+        return new SplitHandler($callback, $options);
     }
 
     public static function spreadPointClusters(array $options = []): SpreadPointClustersHandler
@@ -186,11 +237,35 @@ class PulpGeoJSON
         return new FromGeoRssHandler($handler, $options);
     }
 
+    /**
+     * Converts each FeatureCollection into an RSS 2.0 feed (with GeoRSS geometries).
+     *
+     * `$featureToItemMapper($feature, $file)` returns an item array with the keys in
+     * `ToRssHandler::ITEM_KEYS` (`title`, `link`, `description`, `author`, `categories`,
+     * `comments`, `guid`, `guidIsPermaLink`, `pubDate`, `content`, `geometry`), a pre-rendered
+     * `<item>` string, or `null` to skip the feature. Default: `ToRssHandler::defaultItem()`.
+     *
+     * `$channel` is an array with the keys in `ToRssHandler::CHANNEL_KEYS` (`title`, `link`,
+     * `description`, `language`, `copyright`, `managingEditor`, `webMaster`, `pubDate`,
+     * `lastBuildDate`, `categories`, `generator`, `docs`, `ttl`, `selfLink`), or a callable
+     * `($file, list<string> $renderedItems)` returning such an array or a `<channel>` string.
+     *
+     * Dates default to the collection's `buildTimestamp` member, so the same input produces the
+     * same feed.
+     *
+     * ## Options
+     * * `fileName`: New file name, or a callable `(File $file): string`. (default: unchanged)
+     *
+     * @param {{
+     *   fileName?: string|callable,
+     * }} [$options]
+     */
     public static function toRss(
-        string $featureToItemsMapper = ToRssHandler::class . '::defaultFeatureToItemMapper',
-        string $channelMapper = ToRssHandler::class . '::defaultChannelMapper'
+        callable|string|null $featureToItemMapper = null,
+        callable|array|string|null $channel = null,
+        array $options = []
     ): ToRssHandler {
-        return new ToRssHandler($featureToItemsMapper, $channelMapper);
+        return new ToRssHandler($featureToItemMapper, $channel, $options);
     }
 
     public static function fromCsv(
@@ -219,6 +294,24 @@ class PulpGeoJSON
     public static function setIds(): SetIdsHandler
     {
         return new SetIdsHandler();
+    }
+
+    /**
+     * Makes `feature.id` and `properties.id` the same string without losing information: a
+     * missing side is copied from the other, integer ids become strings, and two different ids
+     * are left untouched unless `prefer` names the side that wins. Unlike `setIds()` it never
+     * invents or suffixes ids.
+     *
+     * ## Options
+     * * `prefer`: `"feature"` or `"properties"` to resolve differing ids. (default: `null`, keep both)
+     *
+     * @param {{
+     *   prefer?: "feature"|"properties"|null,
+     * }} [$options]
+     */
+    public static function syncIds(array $options = []): SyncIdsHandler
+    {
+        return new SyncIdsHandler($options);
     }
 
     public static function fromArcGisJson(

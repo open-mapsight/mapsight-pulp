@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to `mapsight/pulp-geojson` are documented here.
+
+## Unreleased
+
+### Added
+
+- Add `PulpGeoJSON::syncIds()` and `Utils::syncFeatureIds()` to make `feature.id` and `properties.id` the same string without inventing or suffixing ids. Differing ids stay untouched unless the `prefer` option names the side that wins.
+- Add `PulpGeoJSON::setMembers()` to set or remove top-level members such as metadata or attribution, from an array or a callable that receives the collection and the file.
+- Add the `sourceMembers` option to `PulpGeoJSON::merge()`: the merged collection lists each input as `{fileName, features, ...members}` in a `sources` member, so values such as each input's `buildTimestamp` survive the merge.
+- Add the `withFile` option to `PulpGeoJSON::map()` and `PulpGeoJSON::filter()` to pass the file, and with it the collection's members, to the callback.
+- Add the `ensure` option to `PulpGeoJSON::split()` to always emit the named files, as empty collections when no feature was assigned to them. A split callback may now return `null` to drop a feature.
+- Add structured items and channels to `PulpGeoJSON::toRss()`: item mappers return arrays, the channel is an array of RSS elements (including an `atom:link` self link), and the `fileName` option renames the output.
+
+### Changed
+
+- `PulpGeoJSON::toRss()` writes feeds with `XMLWriter`, so titles, links, guids and descriptions are escaped. Item and channel dates default to the collection's `buildTimestamp` instead of the current time. Without arguments it uses the new `ToRssHandler::defaultItem()`; the string-returning `defaultFeatureToItemMapper()` and `defaultChannelMapper()` still work when passed explicitly and are deprecated.
+
+### Fixed
+
+- `PulpGeoJSON::split()` no longer throws a `TypeError` for input without a `crs` member.
+- The legacy RSS item mapper escapes the title and guid and keeps `]]>` inside descriptions from ending the CDATA section.

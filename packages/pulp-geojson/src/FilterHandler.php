@@ -24,10 +24,12 @@ class FilterHandler extends AbstractHandler
     {
         Utils::assertFile($file);
 
+        $withFile = ($this->cp->options['withFile'] ?? false) === true;
+
         $file->content = Utils::mapFilterFeatures(
             $file->content,
-            fn($feature) => $this->cp->cb($feature) ? $feature : null,
-            $this->cp->options['skipExceptions'] ?? false === true
+            fn($feature) => ($withFile ? $this->cp->cb($feature, $file) : $this->cp->cb($feature)) ? $feature : null,
+            ($this->cp->options['skipExceptions'] ?? false) === true
         );
 
         $this->pushFile($file);
