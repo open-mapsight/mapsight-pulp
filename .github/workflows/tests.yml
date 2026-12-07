@@ -67,11 +67,12 @@ jobs:
       - name: Install dependencies
         run: composer install --no-progress --prefer-dist
 
-      # The lock targets PHP 8.2 and so holds Laravel 12, which supports PHP up to 8.5.
+      # The lock holds Laravel 12, which supports PHP up to 8.5, so PHP 8.3 to 8.5 test Laravel 12. Resolving
+      # for PHP 8.6 tests Laravel 13 and keeps nightly installable, as the 8.3 platform does for the lock.
       - name: Update to the newest Laravel
         if: matrix.newest-laravel
         run: |
-          composer config --unset platform.php
+          composer config platform.php 8.6.0
           composer update --no-progress --prefer-dist --with-all-dependencies 'laravel/*' 'illuminate/*' 'orchestra/*'
 
       - name: Run tests
