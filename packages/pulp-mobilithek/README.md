@@ -100,24 +100,31 @@ A receiver can enqueue files for the same Pulp accumulator. Acknowledge only
 persisted packets and monitor delivery: after two failed push attempts Mobilithek
 can suspend deliveries until the next full packet (TSSB section 4.7.2).
 
-## Offline Fixtures, Proxies, and Cursors
+## Proxies
 
-Use `PulpMobilithek::srcOrFixture()` to read a local fixture automatically when credentials are unavailable (or when `options['offline'] => true`), while defaulting online fetches to `sink => true` and `successStatuses => [200, 304]`:
+Pass `envProxy => true` in `guzzleOptions` to use a proxy from the
+environment when no `proxy` is set. `PulpMobilithek::proxyFromEnv()` checks
+`MOBILITHEK_HTTP_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY`, `https_proxy`, and
+`http_proxy`.
+
+## Cursors and fixtures
+
+The package does not read cursor files or pick between live and offline
+sources. Both belong in the pipeline definition, for example:
 
 ```php
-$source = PulpMobilithek::srcOrFixture(
-    subscriptionId: $subscriptionId,
-    certPath: $certPath,
-    certPassword: $certPassword,
-    fixturePath: __DIR__ . '/fixtures/subscription.xml',
-    ifModifiedSince: PulpMobilithek::readCacheLastModified($cachePath),
-    aliasFileName: 'mobilithek.xml',
-    guzzleOptions: ['timeout' => 180, 'envProxy' => true],
-);
+$source = $offline
+    ? Pulp::srcFile(__DIR__ . '/fixtures/subscription.xml', 'mobilithek.xml')
+    : PulpMobilithek::srcMobilithek(
+        subscriptionId: $subscriptionId,
+        certPath: $certPath,
+        certPassword: $certPassword,
+        ifModifiedSince: $cursor,
+        aliasFileName: 'mobilithek.xml',
+        guzzleOptions: ['envProxy' => true],
+        options: ['sink' => true, 'successStatuses' => [200, 304]],
+    );
 ```
-
-- `PulpMobilithek::proxyFromEnv()` checks `MOBILITHEK_HTTP_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY`, `https_proxy`, and `http_proxy`.
-- `PulpMobilithek::readCacheLastModified($cachePath)` reads the `lastModified` string from a JSON cache file with `PulpJSON::decodeJSON()`, returning `null` if the file is absent or has no cursor. An undecodable file is logged and also returns `null`.
 
 ## Notes
 

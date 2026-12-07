@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace OpenMapsight\pulpmobilithek;
 
 use OpenMapsight\Pulp;
-use OpenMapsight\pulp\SrcFileHandler;
 use OpenMapsight\pulp\SrcHttpHandler;
-use OpenMapsight\PulpJSON;
 use RuntimeException;
 
 class MobilithekRequest
@@ -38,27 +36,6 @@ class MobilithekRequest
         }
 
         return '';
-    }
-
-    /**
-     * Read a non-empty `lastModified` cursor from a JSON cache file, or null if absent/invalid.
-     * An undecodable file is logged and treated as absent.
-     */
-    public static function readCacheLastModified(string $cachePath): ?string
-    {
-        if ($cachePath === '' || !is_file($cachePath)) {
-            return null;
-        }
-
-        $files = Pulp::start()
-            ->pipe(Pulp::srcFile($cachePath))
-            ->pipe(PulpJSON::decodeJSON(['skipExceptions' => true]))
-            ->run();
-
-        $content = ($files[0] ?? null)?->content;
-        $value = is_array($content) ? ($content['lastModified'] ?? null) : null;
-
-        return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
     /**
@@ -140,58 +117,6 @@ class MobilithekRequest
             ),
             $aliasFileName,
             $options
-        );
-    }
-
-    /**
-     * Build either a local fixture `Pulp::srcFile()` or an online `srcHttp()` handler.
-     *
-     * Uses the local fixture when `$options['offline'] === true`, or automatically
-     * when `$options['offline']` is unset, credentials/certificate are unavailable,
-     * and `$fixturePath` exists on disk. Online calls default to `sink => true`
-     * and `successStatuses => [200, 304]` unless overridden in `$options`.
-     *
-     * @param array<string, mixed> $guzzleOptions
-     * @param array<string, mixed> $options
-     */
-    public static function srcOrFixture(
-        string $subscriptionId,
-        string $certPath,
-        string $certPassword,
-        ?string $fixturePath = null,
-        ?string $ifModifiedSince = null,
-        string $aliasFileName = 'mobilithek.bin',
-        array $guzzleOptions = [],
-        array $options = [],
-    ): SrcHttpHandler|SrcFileHandler {
-        $offlineOption = $options['offline'] ?? null;
-        unset($options['offline']);
-
-        $hasFixture = is_string($fixturePath) && $fixturePath !== '' && is_file($fixturePath);
-        $hasCredentials = $certPath !== '' && is_file($certPath) && $certPassword !== '';
-
-        $useFixture = $offlineOption === true || ($offlineOption === null && !$hasCredentials && $hasFixture);
-        if ($useFixture) {
-            if (!$hasFixture) {
-                throw new RuntimeException('Mobilithek offline fixture file does not exist: ' . (string) $fixturePath);
-            }
-
-            return Pulp::srcFile($fixturePath, $aliasFileName);
-        }
-
-        $onlineOptions = array_merge([
-            'sink' => true,
-            'successStatuses' => [200, 304],
-        ], $options);
-
-        return self::srcHttp(
-            $subscriptionId,
-            $certPath,
-            $certPassword,
-            $ifModifiedSince,
-            $aliasFileName,
-            $guzzleOptions,
-            $onlineOptions,
         );
     }
 }

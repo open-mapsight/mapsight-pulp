@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OpenMapsight;
 
-use OpenMapsight\pulp\SrcFileHandler;
 use OpenMapsight\pulp\SrcHttpHandler;
 use OpenMapsight\pulpdatexenergy\AccumulateStatusHandler;
 use OpenMapsight\pulpdatexenergy\CombineCoincidentHandler;
@@ -45,34 +44,6 @@ class PulpDatexEnergy
             $aliasFileName,
             $guzzleOptions,
             $options
-        );
-    }
-
-    /**
-     * Source from a Mobilithek subscription or fall back to an offline fixture file.
-     *
-     * @param array<string, mixed> $guzzleOptions
-     * @param array<string, mixed> $options
-     */
-    public static function srcMobilithekOrFixture(
-        string $subscriptionId,
-        string $certPath,
-        string $certPassword,
-        ?string $fixturePath = null,
-        ?string $ifModifiedSince = null,
-        string $aliasFileName = 'mobilithek.json',
-        array $guzzleOptions = [],
-        array $options = [],
-    ): SrcHttpHandler|SrcFileHandler {
-        return PulpMobilithek::srcOrFixture(
-            $subscriptionId,
-            $certPath,
-            $certPassword,
-            $fixturePath,
-            $ifModifiedSince,
-            $aliasFileName,
-            $guzzleOptions,
-            $options,
         );
     }
 

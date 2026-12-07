@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OpenMapsight;
 
-use OpenMapsight\pulp\SrcFileHandler;
 use OpenMapsight\pulp\SrcHttpHandler;
 use OpenMapsight\pulpmobilithek\DrainSubscriptionHandler;
 use OpenMapsight\pulpmobilithek\MobilithekRequest;
@@ -67,34 +66,6 @@ class PulpMobilithek
     }
 
     /**
-     * Source from a Mobilithek subscription or fall back to an offline fixture file.
-     *
-     * @param array<string, mixed> $guzzleOptions
-     * @param array<string, mixed> $options Supports `offline` (`?bool`), plus all `Pulp::srcHttp()` options.
-     */
-    public static function srcOrFixture(
-        string $subscriptionId,
-        string $certPath,
-        string $certPassword,
-        ?string $fixturePath = null,
-        ?string $ifModifiedSince = null,
-        string $aliasFileName = 'mobilithek.bin',
-        array $guzzleOptions = [],
-        array $options = [],
-    ): SrcHttpHandler|SrcFileHandler {
-        return MobilithekRequest::srcOrFixture(
-            $subscriptionId,
-            $certPath,
-            $certPassword,
-            $fixturePath,
-            $ifModifiedSince,
-            $aliasFileName,
-            $guzzleOptions,
-            $options,
-        );
-    }
-
-    /**
      * Read an HTTP proxy URL from standard environment variables.
      *
      * @param ?list<string> $envNames
@@ -102,14 +73,6 @@ class PulpMobilithek
     public static function proxyFromEnv(?array $envNames = null): string
     {
         return MobilithekRequest::proxyFromEnv($envNames);
-    }
-
-    /**
-     * Read a `lastModified` cursor from a JSON cache file, or null if absent/invalid.
-     */
-    public static function readCacheLastModified(string $cachePath): ?string
-    {
-        return MobilithekRequest::readCacheLastModified($cachePath);
     }
 
     /**

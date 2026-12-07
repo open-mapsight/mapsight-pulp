@@ -6,7 +6,6 @@ All notable changes to `mapsight/pulp-datex-roadworks` are documented here.
 
 ### Added
 
-- Re-exported `PulpDatexRoadworks::srcMobilithekOrFixture()` delegating to `PulpMobilithek::srcOrFixture()`.
 
 ### Changed
 

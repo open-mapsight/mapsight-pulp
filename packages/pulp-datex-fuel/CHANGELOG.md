@@ -6,7 +6,6 @@ All notable changes to `mapsight/pulp-datex-fuel` are documented here.
 
 ### Added
 
-- Re-exported `PulpDatexFuel::srcMobilithekOrFixture()` delegating to `PulpMobilithek::srcOrFixture()`.
 
 ### Changed
 

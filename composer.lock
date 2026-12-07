@@ -2878,12 +2878,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-mobilithek",
-                "reference": "63600f47344c45c852a1129416aa564adeaa46f3"
+                "reference": "277c20850d4f1895f32d7c16e3ad2e09d8354939"
             },
             "require": {
                 "ext-curl": "*",
                 "mapsight/pulp": "*",
-                "mapsight/pulp-json": "*",
                 "php": "^8.3"
             },
             "suggest": {
