@@ -1,6 +1,6 @@
 {
     "name": "mapsight/pulp-mapsight",
-    "description": "Mapsight helpers for Pulp pipelines: read feature sources from Mapsight embeds and project definitions.",
+    "description": "Mapsight helpers for Pulp pipelines: read the feature sources of Mapsight configs.",
     "type": "library",
     "keywords": [
         "mapsight",
@@ -27,7 +27,7 @@
         "mapsight/pulp": "*"
     },
     "suggest": {
-        "mapsight/pulp-json": "Decode project JSON files before projectFeatureSources()"
+        "mapsight/pulp-json": "Decode config files before configFeatureSources()"
     },
     "autoload": {
         "classmap": [

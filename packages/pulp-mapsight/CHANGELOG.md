@@ -5,6 +5,6 @@ All notable changes to `mapsight/pulp-mapsight` are documented in this file.
 ## Unreleased
 
 ### Added
-- `PulpMapsight::featureSources()` and `FeatureSources::fromHtml()` / `FeatureSources::fromState()` to read feature sources from dehydrated Mapsight HTML embeds.
-- `PulpMapsight::projectFeatureSources()` and `FeatureSources::fromProject()` to parse decoded Mapsight project JSON documents (direct or via a custom `extractProjects` callback) with symbolic `urlBases` and `localPaths` mapping.
-- `FeatureSources::resolveLocalPath()` to safely map public URL paths onto local directories.
+
+- `PulpMapsight::configFeatureSources()` to read the feature sources of Mapsight configs, the JSON object passed to `create()` or `browserEmbed()`, with the titles of the map layers that show them. Supports wrapper documents (`extractConfigs`), source type filters (`types`) and local file paths (`localPaths`).
+- `FeatureSources::fromConfig()`, `FeatureSources::resolveLocalPath()` and `FeatureSources::path()` helpers.

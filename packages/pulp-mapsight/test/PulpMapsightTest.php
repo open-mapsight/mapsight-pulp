@@ -9,9 +9,9 @@ use OpenMapsight\PulpMapsight;
 use OpenMapsight\pulpmapsight\FeatureSources;
 use PHPUnit\Framework\TestCase;
 
-class PulpMapsightTest extends TestCase
+final class PulpMapsightTest extends TestCase
 {
-    private static function page(string $fileName, mixed $content): File
+    private static function file(string $fileName, mixed $content): File
     {
         $file = new File($fileName);
         $file->content = $content;
@@ -19,109 +19,44 @@ class PulpMapsightTest extends TestCase
         return $file;
     }
 
-    public function testEmitsOneFilePerSourceOnTheOrigin(): void
+    /**
+     * @return array<string, mixed>
+     */
+    private static function layer(string $featureSourceId, string $title): array
     {
-        $res = Pulp::start()
-            ->pipe(Pulp::src(self::page('plan.html', (string) file_get_contents(__DIR__ . '/fixtures/page.html'))))
-            ->pipe(PulpMapsight::featureSources('http://www.example.org/'))
-            ->run();
-
-        $this->assertSame(['/geojson/museen.geojson', '/leben/parks.php?sp:out=geoJSON&v=2'], array_map(static fn(File $f): string => $f->fileName, $res));
-        $this->assertSame([
-            'url' => 'http://www.example.org/geojson/museen.geojson',
-            'path' => '/geojson/museen.geojson',
-            'featureSourceIds' => ['museen', 'museumsAgain'],
-            'titles' => ['Museen', 'Kultur', 'Theater'],
-        ], $res[0]->content);
-        $this->assertSame([], $res[1]->content['titles'], 'empty titles are left out');
+        return [
+            'type' => 'VectorLayer',
+            'options' => ['source' => ['type' => 'VectorFeatureSource', 'options' => ['featureSourceId' => $featureSourceId]]],
+            'metaData' => ['title' => $title],
+        ];
     }
 
-    public function testMergesPagesAndReadsOtherAttributesAndTypes(): void
+    public function testEmitsOneFilePerSourcePathOfAConfig(): void
     {
-        $state = htmlspecialchars((string) json_encode([
-            'featureSources' => ['stops' => ['type' => 'geojson-url', 'url' => '/stops.geojson']],
-            'map' => ['layers' => [['metaData' => ['title' => 'Haltestellen'], 'options' => ['source' => ['options' => ['featureSourceId' => 'stops']]]]]],
-        ]), ENT_QUOTES);
-
-        $res = Pulp::start()
-            ->pipe(Pulp::src([
-                self::page('a.html', '<div data-state="' . $state . '"></div>'),
-                self::page('b.html', '<div data-state="' . $state . '"></div><p>no map</p>'),
-            ]))
-            ->pipe(PulpMapsight::featureSources('https://www.example.org', ['attribute' => 'data-state', 'types' => ['geojson-']]))
-            ->run();
-
-        $this->assertCount(1, $res);
-        $this->assertSame(['stops'], $res[0]->content['featureSourceIds']);
-        $this->assertSame(['Haltestellen'], $res[0]->content['titles']);
-    }
-
-    public function testPagesWithoutSourcesEmitNothing(): void
-    {
-        $res = Pulp::start()
-            ->pipe(Pulp::src(self::page('empty.html', '<div data-dehydrated-state="not json"></div>')))
-            ->pipe(PulpMapsight::featureSources('https://www.example.org'))
-            ->run();
-
-        $this->assertSame([], $res);
-    }
-
-    public function testTheOriginNeedsAHost(): void
-    {
-        $this->expectException(RuntimeException::class);
-
-        Pulp::start()
-            ->pipe(Pulp::src(self::page('a.html', '')))
-            ->pipe(PulpMapsight::featureSources('/relative'))
-            ->run();
-    }
-
-    public function testFromStateParsesSingleDecodedState(): void
-    {
-        $found = FeatureSources::fromState([
+        $config = [
             'featureSources' => [
-                'parks' => ['type' => 'xhr-json', 'url' => '/data/parks.geojson'],
-                'ext' => ['type' => 'xhr-json', 'url' => 'https://other.example.net/data.geojson'],
+                'charging' => ['type' => 'xhr-json', 'url' => '/feeds/charging.geojson'],
+                'chargingFast' => ['type' => 'xhr-json', 'url' => 'https://www.example.org/feeds/charging.geojson'],
+                'parks' => ['type' => 'xhr-json', 'url' => 'https://www.example.org/cms/parks.geojson?v=1'],
+                'external' => ['type' => 'xhr-json', 'url' => 'https://other.example.net/ext.geojson'],
+                'script' => ['type' => 'xhr-json', 'url' => 'javascript:alert(1)'],
+                'drawn' => ['type' => 'noop'],
             ],
             'map' => [
                 'layers' => [
-                    ['metaData' => ['title' => 'Parks'], 'options' => ['source' => ['options' => ['featureSourceId' => 'parks']]]],
+                    'base' => ['type' => 'TileLayer', 'metaData' => ['title' => 'Base map']],
+                    'charging' => self::layer('charging', 'Charging Stations'),
+                    'fast' => self::layer('chargingFast', 'Fast Chargers'),
+                    'parks' => self::layer('parks', '  Parks  '),
+                    'parksLabels' => self::layer('parks', 'Parks'),
                 ],
-            ],
-        ], 'www.example.org');
-
-        $this->assertSame([
-            '/data/parks.geojson' => [
-                'featureSourceIds' => ['parks'],
-                'titles' => ['Parks'],
-            ],
-        ], $found);
-    }
-
-    public function testProjectFeatureSourcesParsesDirectProjectJsonAndUrlBases(): void
-    {
-        $project = [
-            'featureSources' => [
-                'charging' => ['urlBase' => 'feeds', 'url' => '/charging.geojson'],
-                'parks' => ['url' => 'https://www.example.org/cms/parks.geojson?v=1'],
-                'duplicate' => ['urlBase' => 'feeds', 'url' => 'charging.geojson'],
-                'external' => ['url' => 'https://other.example.net/ext.geojson'],
-                'javascript' => ['url' => 'javascript:alert(1)'],
-            ],
-            'layers' => [
-                'charging' => ['title' => 'Charging Stations'],
-                'duplicate' => ['metaData' => ['title' => 'EV Chargers']],
-                'parks' => ['title' => '  Parks  '],
             ],
         ];
 
         $res = Pulp::start()
-            ->pipe(Pulp::src([
-                self::page('project.json', json_encode($project, JSON_THROW_ON_ERROR)),
-            ]))
+            ->pipe(Pulp::src(self::file('config.json', json_encode($config, JSON_THROW_ON_ERROR))))
             ->pipe(PulpJSON::decodeJSON())
-            ->pipe(PulpMapsight::projectFeatureSources('https://www.example.org/', [
-                'urlBases' => ['feeds' => '/feeds'],
+            ->pipe(PulpMapsight::configFeatureSources('https://www.example.org/', [
                 'localPaths' => ['/feeds' => '/var/data/feeds'],
             ]))
             ->run();
@@ -130,8 +65,8 @@ class PulpMapsightTest extends TestCase
         $this->assertSame([
             'url' => 'https://www.example.org/feeds/charging.geojson',
             'path' => '/feeds/charging.geojson',
-            'featureSourceIds' => ['charging', 'duplicate'],
-            'titles' => ['Charging Stations', 'EV Chargers'],
+            'featureSourceIds' => ['charging', 'chargingFast'],
+            'titles' => ['Charging Stations', 'Fast Chargers'],
             'file' => '/var/data/feeds/charging.geojson',
         ], $res[0]->content);
         $this->assertSame([
@@ -143,65 +78,49 @@ class PulpMapsightTest extends TestCase
         ], $res[1]->content);
     }
 
-    public function testProjectFeatureSourcesSupportsCustomExtractorAndTypeFilter(): void
+    public function testMergesConfigsFromWrapperDocumentsAndFiltersTypes(): void
     {
-        $cmsDoc = [
-            'sections' => [
-                ['type' => 'text', 'body' => 'hello'],
-                [
-                    'type' => 'map.project',
-                    'project' => [
-                        'featureSources' => [
-                            'stops' => ['type' => 'xhr-json', 'url' => '/feeds/stops.geojson'],
-                            'vector' => ['type' => 'mvt', 'url' => '/tiles/{z}/{x}/{y}.pbf'],
-                        ],
-                        'layers' => [
-                            'stops' => ['title' => 'Transit Stops'],
-                            'vector' => ['title' => 'Base Map'],
-                        ],
-                    ],
-                ],
-                [
-                    'type' => 'map.project',
-                    'project' => json_encode([
-                        'featureSources' => [
-                            'stops2' => ['type' => 'xhr-json', 'url' => '/feeds/stops.geojson'],
-                        ],
-                        'layers' => [
-                            'stops2' => ['title' => 'Bus & Tram Stops'],
-                        ],
-                    ], JSON_THROW_ON_ERROR),
-                ],
-            ],
-        ];
+        $page = static fn(array $configs): array => ['sections' => array_map(
+            static fn(array $config): array => ['type' => 'map', 'config' => $config],
+            $configs,
+        )];
 
         $res = Pulp::start()
-            ->pipe(Pulp::src(self::page('cms.json', $cmsDoc)))
-            ->pipe(PulpMapsight::projectFeatureSources('https://www.example.org', [
+            ->pipe(Pulp::src([
+                self::file('stops.json', $page([[
+                    'featureSources' => [
+                        'stops' => ['type' => 'xhr-json', 'url' => '/feeds/stops.geojson'],
+                        'vector' => ['type' => 'mvt', 'url' => '/tiles/{z}/{x}/{y}.pbf'],
+                    ],
+                    'map' => ['layers' => ['stops' => self::layer('stops', 'Transit Stops')]],
+                ]])),
+                self::file('trams.json', $page([[
+                    'featureSources' => ['trams' => ['type' => 'xhr-json', 'url' => '/feeds/stops.geojson']],
+                    'map' => ['layers' => ['trams' => self::layer('trams', 'Bus & Tram Stops')]],
+                ]])),
+                self::file('empty.json', ['sections' => []]),
+            ]))
+            ->pipe(PulpMapsight::configFeatureSources('https://www.example.org', [
                 'types' => ['xhr-json'],
-                'extractProjects' => static function (mixed $data): array {
-                    $out = [];
-                    foreach (is_array($data['sections'] ?? null) ? $data['sections'] : [] as $section) {
-                        if (($section['type'] ?? null) !== 'map.project') {
-                            continue;
-                        }
-                        $project = $section['project'] ?? null;
-                        $project = is_string($project) ? json_decode($project, true) : $project;
-                        if (is_array($project)) {
-                            $out[] = $project;
-                        }
-                    }
-
-                    return $out;
-                },
+                'extractConfigs' => static fn(array $data): array => array_column($data['sections'], 'config'),
             ]))
             ->run();
 
         $this->assertCount(1, $res);
         $this->assertSame('/feeds/stops.geojson', $res[0]->fileName);
-        $this->assertSame(['stops', 'stops2'], $res[0]->content['featureSourceIds']);
+        $this->assertSame(['stops', 'trams'], $res[0]->content['featureSourceIds']);
         $this->assertSame(['Transit Stops', 'Bus & Tram Stops'], $res[0]->content['titles']);
         $this->assertArrayNotHasKey('file', $res[0]->content);
+    }
+
+    public function testConfigsWithoutSourcesEmitNothing(): void
+    {
+        $res = Pulp::start()
+            ->pipe(Pulp::src(self::file('config.json', ['map' => ['layers' => []]])))
+            ->pipe(PulpMapsight::configFeatureSources('https://www.example.org'))
+            ->run();
+
+        $this->assertSame([], $res);
     }
 
     public function testResolveLocalPathRejectsTraversalAndHiddenSegments(): void
@@ -215,24 +134,25 @@ class PulpMapsightTest extends TestCase
         $this->assertNull(FeatureSources::resolveLocalPath('/other/parks.geojson', $map));
     }
 
-    public function testProjectFeatureSourcesRequiresOriginHost(): void
+    public function testTheOriginNeedsAHost(): void
     {
         $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('has no host');
 
         Pulp::start()
-            ->pipe(Pulp::src(self::page('project.json', [])))
-            ->pipe(PulpMapsight::projectFeatureSources('/relative'))
+            ->pipe(Pulp::src(self::file('config.json', [])))
+            ->pipe(PulpMapsight::configFeatureSources('/relative'))
             ->run();
     }
 
-    public function testProjectFeatureSourcesRequiresDecodedJson(): void
+    public function testRequiresDecodedJson(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('PulpJSON::decodeJSON()');
 
         Pulp::start()
-            ->pipe(Pulp::src(self::page('project.json', '{"featureSources": {}}')))
-            ->pipe(PulpMapsight::projectFeatureSources('https://www.example.org'))
+            ->pipe(Pulp::src(self::file('config.json', '{"featureSources": {}}')))
+            ->pipe(PulpMapsight::configFeatureSources('https://www.example.org'))
             ->run();
     }
 }

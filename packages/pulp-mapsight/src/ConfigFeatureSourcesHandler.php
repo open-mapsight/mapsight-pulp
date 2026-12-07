@@ -8,7 +8,11 @@ use OpenMapsight\pulp\AbstractHandler;
 use OpenMapsight\pulp\File;
 use RuntimeException;
 
-class ProjectFeatureSourcesHandler extends AbstractHandler
+/**
+ * Replaces decoded Mapsight configs with one file per feature source path. See
+ * `PulpMapsight::configFeatureSources()`.
+ */
+class ConfigFeatureSourcesHandler extends AbstractHandler
 {
     /** @var array<string, array<string, mixed>> */
     private array $sources = [];
@@ -26,51 +30,40 @@ class ProjectFeatureSourcesHandler extends AbstractHandler
             throw new RuntimeException('Origin "' . $origin . '" has no host');
         }
 
-        $options = is_array($this->cp->options) ? $this->cp->options : [];
         $data = $file->content;
         if (!is_array($data)) {
             throw new RuntimeException(
-                'projectFeatureSources() expects decoded JSON in "' . $file->fileName
+                'configFeatureSources() expects decoded JSON in "' . $file->fileName
                 . '". Decode it with PulpJSON::decodeJSON() first.'
             );
         }
 
-        $projects = [];
-        if (isset($options['extractProjects']) && is_callable($options['extractProjects'])) {
-            foreach (($options['extractProjects'])($data, $file) as $project) {
-                if (is_array($project)) {
-                    $projects[] = $project;
+        $options = is_array($this->cp->options) ? $this->cp->options : [];
+        $configs = [$data];
+        if (isset($options['extractConfigs']) && is_callable($options['extractConfigs'])) {
+            $configs = [];
+            foreach (($options['extractConfigs'])($data, $file) as $config) {
+                if (is_array($config)) {
+                    $configs[] = $config;
                 }
             }
-        } elseif (is_array($data)) {
-            $projects[] = $data;
         }
 
-        $localPaths = is_array($options['localPaths'] ?? null)
-            ? $options['localPaths']
-            : null;
+        $types = isset($options['types']) && is_array($options['types']) ? $options['types'] : null;
+        $localPaths = is_array($options['localPaths'] ?? null) ? $options['localPaths'] : null;
 
-        $projectOptions = [];
-        if (isset($options['urlBases']) && is_array($options['urlBases'])) {
-            $projectOptions['urlBases'] = $options['urlBases'];
-        }
-        if (array_key_exists('types', $options)) {
-            $projectOptions['types'] = $options['types'];
-        }
-
-        foreach ($projects as $project) {
-            foreach (FeatureSources::fromProject($project, $host, $projectOptions) as $path => $source) {
+        foreach ($configs as $config) {
+            foreach (FeatureSources::fromConfig($config, $host, $types) as $path => $source) {
                 if (!isset($this->sources[$path])) {
-                    $entry = [
+                    $this->sources[$path] = [
                         'url' => $origin . $path,
                         'path' => $path,
                         'featureSourceIds' => [],
                         'titles' => [],
                     ];
                     if ($localPaths !== null) {
-                        $entry['file'] = FeatureSources::resolveLocalPath($path, $localPaths);
+                        $this->sources[$path]['file'] = FeatureSources::resolveLocalPath($path, $localPaths);
                     }
-                    $this->sources[$path] = $entry;
                 }
 
                 $this->sources[$path]['featureSourceIds'] = array_values(array_unique([

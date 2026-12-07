@@ -2875,7 +2875,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-mapsight",
-                "reference": "462ba1b9f82c21a00f38643d3cd29be4ab2a0edb"
+                "reference": "aabae21fd992ff92a0bde81c16ea8b65fb84c008"
             },
             "require": {
                 "ext-json": "*",
@@ -2883,7 +2883,7 @@
                 "php": "^8.3"
             },
             "suggest": {
-                "mapsight/pulp-json": "Decode project JSON files before projectFeatureSources()"
+                "mapsight/pulp-json": "Decode config files before configFeatureSources()"
             },
             "type": "library",
             "autoload": {
@@ -2915,7 +2915,7 @@
                     "role": "Developer"
                 }
             ],
-            "description": "Mapsight helpers for Pulp pipelines: read feature sources from Mapsight embeds and project definitions.",
+            "description": "Mapsight helpers for Pulp pipelines: read the feature sources of Mapsight configs.",
             "homepage": "https://github.com/open-mapsight/mapsight-pulp",
             "keywords": [
                 "feature-sources",
