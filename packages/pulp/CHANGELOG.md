@@ -4,6 +4,8 @@ All notable changes to `mapsight/pulp` are documented here.
 
 ## Unreleased
 
+## 1.5.0 - 2026-12-07
+
 ### Added
 
 - Add `File::isPathBacked()`, `File::hasStringContent()`, `File::getContentPath()`, and `File::setContentPath()` so streaming handlers can swap temporary backing files without loading contents into memory.

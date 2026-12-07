@@ -4,6 +4,8 @@ All notable changes to `mapsight/pulp-laravel` are documented here.
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-07
+
 ### Added
 
 - Add `PulpJobsServiceProvider` to run Pulp jobs in Laravel: jobs from configuration, manifests or code, container-built job classes, and Artisan commands as jobs with arguments computed per run.
