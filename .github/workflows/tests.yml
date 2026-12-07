@@ -67,3 +67,43 @@ jobs:
 
       - name: Run tests
         run: composer test
+
+  dashboard-ui:
+    name: pulp-jobs dashboard interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/pulp-jobs/ui
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: packages/pulp-jobs/ui/package.json
+
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: packages/pulp-jobs/ui/.nvmrc
+          cache: pnpm
+          cache-dependency-path: packages/pulp-jobs/ui/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and test
+        run: pnpm run check
+
+      - name: Build and copy into web/
+        run: pnpm run vendor
+
+      - name: web/ matches ui/
+        run: |
+          git status --porcelain -- ../web
+          test -z "$(git status --porcelain -- ../web)"
