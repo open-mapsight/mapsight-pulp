@@ -4,6 +4,8 @@ All notable changes to `mapsight/pulp-jobs` are documented here.
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-07
+
 ### Added
 
 - Add job definitions for Pulp pipelines (`PipelineJob`), `Job` classes, PHP scripts in their own process, console commands and closures, with a description, randomized delay, timeout and enabled flag.
