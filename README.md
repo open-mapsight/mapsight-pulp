@@ -9,7 +9,7 @@ Monorepo for Pulp packages - a stream-based file processing library for PHP, ins
 - **[pulp-jobs](packages/pulp-jobs):** Scheduled and on-demand jobs for pipelines, scripts and console commands, with run history, pause and overlap protection. Runs under systemd timers, cron or Symfony Scheduler.
 - **[pulp-laravel](packages/pulp-laravel):** Runs Pulp jobs in Laravel: scheduler, queue, Artisan and database run history.
 - **[pulp-gtfs](packages/pulp-gtfs):** GTFS helpers for generating stops and lines GeoJSON.
-- **[pulp-trias](packages/pulp-trias):** VDV 431 TRIAS 1.2 XML request builders, HTTP client, response parser, and Pulp handlers for transit departures and trips.
+- **[pulp-trias](packages/pulp-trias):** VDV 431 TRIAS 1.2 XML request builders, response parser, and Pulp parse step for transit departures and trips.
 - **[pulp-datex-energy](packages/pulp-datex-energy):** AFIR DATEX II energy-infrastructure helpers for charging sites and EVSE status.
 - **[pulp-datex-fuel](packages/pulp-datex-fuel):** MTS-K DATEX II helpers for petrol-station master data and live E5/E10/Diesel prices.
 - **[pulp-datex-roadworks](packages/pulp-datex-roadworks):** DATEX II SituationPublication helpers for Autobahn / Mobilithek roadworks.

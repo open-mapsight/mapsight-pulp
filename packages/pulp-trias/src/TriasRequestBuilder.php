@@ -77,8 +77,8 @@ final class TriasRequestBuilder
      * Build a TRIAS 1.2 `TripRequest` XML payload.
      *
      * `$origin` and `$destination` each accept one of:
-     * - `['stopPointRef' => 'de:03101:...']`
-     * - `['lon' => 10.52, 'lat' => 52.26]`
+     * - `['stopPointRef' => 'de:00000:1001']`
+     * - `['lon' => 9.75, 'lat' => 50.25]`
      * - `['locality' => 'City', 'street' => 'Main St', 'houseNumber' => '1']`
      * Plus an optional `'depArrTime'` ISO-8601 string on either endpoint.
      *

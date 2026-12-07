@@ -3258,13 +3258,12 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-trias",
-                "reference": "f2e04397b1bd9e0a2c70b87d830b60793a4f506a"
+                "reference": "0cd332bd2b0e240074571619740afc4d1579c366"
             },
             "require": {
                 "ext-dom": "*",
                 "ext-libxml": "*",
                 "ext-simplexml": "*",
-                "guzzlehttp/guzzle": "^7.8",
                 "mapsight/pulp": "*",
                 "php": "^8.3"
             },
@@ -3298,7 +3297,7 @@
                     "role": "Developer"
                 }
             ],
-            "description": "VDV 431 TRIAS 1.2 XML request builders, HTTP client, response parser, and Pulp handlers for public transit departures and trips.",
+            "description": "VDV 431 TRIAS 1.2 XML request builders, response parser, and Pulp parse step for public transit departures and trips.",
             "homepage": "https://github.com/open-mapsight/mapsight-pulp",
             "keywords": [
                 "departures",

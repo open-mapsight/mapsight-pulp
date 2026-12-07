@@ -6,16 +6,32 @@ namespace OpenMapsight\pulptrias;
 
 use OpenMapsight\pulp\AbstractHandler;
 use OpenMapsight\pulp\File;
+use RuntimeException;
 
 /**
  * Transform handler that parses incoming TRIAS StopEventResponse XML files
- * into decoded stop-event arrays.
+ * into lists of stop-event records.
  */
 class ParseStopEventsHandler extends AbstractHandler
 {
+    protected function getConstructorParamDefs(): array
+    {
+        return ['options'];
+    }
+
     public function onFile(File $file): void
     {
-        $file->content = TriasResponseParser::parseStopEvents((string) $file->content);
+        $options = is_array($this->cp->options) ? $this->cp->options : [];
+        $xml = (string) $file->content;
+
+        if ((bool) ($options['throwOnErrorMessage'] ?? true)) {
+            $error = TriasResponseParser::parseErrorMessage($xml);
+            if ($error !== null) {
+                throw new RuntimeException('TRIAS error in "' . $file->fileName . '": ' . $error);
+            }
+        }
+
+        $file->content = TriasResponseParser::parseStopEvents($xml);
         $this->pushFile($file);
     }
 }

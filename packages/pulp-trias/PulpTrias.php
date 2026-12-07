@@ -4,48 +4,53 @@ declare(strict_types=1);
 
 namespace OpenMapsight;
 
-use GuzzleHttp\Client;
 use OpenMapsight\pulptrias\ParseStopEventsHandler;
-use OpenMapsight\pulptrias\SrcStopEventsHandler;
-use OpenMapsight\pulptrias\TriasClient;
+use OpenMapsight\pulptrias\TriasRequestBuilder;
 
 class PulpTrias
 {
     /**
-     * Create a configured TRIAS 1.2 HTTP client.
-     *
-     * @param array<string, mixed> $options See `TriasClient::__construct()`.
+     * Headers for a TRIAS POST. Merge authentication headers on top.
      */
-    public static function client(
-        string $endpointUrl,
-        string $requestorRef,
-        array $options = [],
-        ?Client $httpClient = null,
-    ): TriasClient {
-        return new TriasClient($endpointUrl, $requestorRef, $httpClient, $options);
+    public const REQUEST_HEADERS = [
+        'Content-Type' => 'text/xml; charset=utf-8',
+        'Accept' => 'text/xml, application/xml',
+    ];
+
+    /**
+     * TRIAS 1.2 `StopEventRequest` XML, for example as the `body` of a `Pulp::srcHttp()` POST.
+     *
+     * @param array<string, mixed> $options See `TriasRequestBuilder::stopEventRequest()`.
+     */
+    public static function stopEventRequest(string $stopPointRef, string $requestorRef, array $options = []): string
+    {
+        return TriasRequestBuilder::stopEventRequest($stopPointRef, $requestorRef, $options);
     }
 
     /**
-     * Fetch TRIAS stop events for one stop ID (emitting `['stopId' => ..., 'events' => [...]]`)
-     * or a list of stop IDs (emitting one file per stop, or one combined file when `combine => true`).
+     * TRIAS 1.2 `TripRequest` XML, for example as the `body` of a `Pulp::srcHttp()` POST.
      *
-     * @param string|list<string> $stopPointRefs
+     * @param array<string, mixed> $origin See `TriasRequestBuilder::tripRequest()`.
+     * @param array<string, mixed> $destination See `TriasRequestBuilder::tripRequest()`.
+     * @param array<string, mixed> $options See `TriasRequestBuilder::tripRequest()`.
+     */
+    public static function tripRequest(array $origin, array $destination, string $requestorRef, array $options = []): string
+    {
+        return TriasRequestBuilder::tripRequest($origin, $destination, $requestorRef, $options);
+    }
+
+    /**
+     * Parse incoming TRIAS `StopEventResponse` XML files into lists of stop-event records.
+     *
+     * ## Options
+     * * `throwOnErrorMessage`: throw when the response carries a TRIAS `<ErrorMessage>`,
+     *   such as an access error or "no events found". With `false` such a response
+     *   parses to its events, usually none. (default: `true`)
+     *
      * @param array<string, mixed> $options
      */
-    public static function srcStopEvents(
-        TriasClient $client,
-        string|array $stopPointRefs,
-        string $fileName = 'departures.json',
-        array $options = [],
-    ): SrcStopEventsHandler {
-        return new SrcStopEventsHandler($client, $stopPointRefs, $fileName, $options);
-    }
-
-    /**
-     * Transform handler that parses incoming TRIAS `StopEventResponse` XML files into arrays.
-     */
-    public static function parseStopEvents(): ParseStopEventsHandler
+    public static function parseStopEvents(array $options = []): ParseStopEventsHandler
     {
-        return new ParseStopEventsHandler();
+        return new ParseStopEventsHandler($options);
     }
 }

@@ -10,8 +10,6 @@ use GuzzleHttp\Psr7\Response;
 use OpenMapsight\Pulp;
 use OpenMapsight\pulp\File;
 use OpenMapsight\PulpTrias;
-use OpenMapsight\pulptrias\TriasClient;
-use OpenMapsight\pulptrias\TriasRequestBuilder;
 use OpenMapsight\pulptrias\TriasResponseParser;
 use PHPUnit\Framework\TestCase;
 
@@ -70,9 +68,26 @@ class TriasTest extends TestCase
         </trias:Trias>
         XML;
 
-    public function testStopEventRequestBuilderEscapesXmlAndSupportsSiriPrefix(): void
+
+    private const ERROR_RESPONSE = <<<'XML'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Trias version="1.2" xmlns="http://www.vdv.de/trias">
+          <ServiceDelivery>
+            <DeliveryPayload>
+              <StopEventResponse>
+                <ErrorMessage>
+                  <Code>-4030</Code>
+                  <Text><Text>STOPEVENT_LOCATIONUNSERVED</Text></Text>
+                </ErrorMessage>
+              </StopEventResponse>
+            </DeliveryPayload>
+          </ServiceDelivery>
+        </Trias>
+        XML;
+
+    public function testStopEventRequestEscapesXmlAndSupportsSiriPrefix(): void
     {
-        $xml = TriasRequestBuilder::stopEventRequest('stop<&>"1', 'req&app', [
+        $xml = PulpTrias::stopEventRequest('stop<&>"1', 'req&app', [
             'limit' => 8,
             'stopEventType' => 'arrival',
             'includeRealtimeData' => false,
@@ -93,11 +108,29 @@ class TriasTest extends TestCase
         $this->assertNotFalse($doc);
     }
 
-    public function testTripRequestBuilderSupportsAddressGeoAndStopLocations(): void
+    public function testStopEventRequestDefaultsAndValidation(): void
     {
-        $xml = TriasRequestBuilder::tripRequest(
+        $xml = PulpTrias::stopEventRequest(' de:00000:1001 ', 'test-client');
+
+        $this->assertStringContainsString('<RequestorRef>test-client</RequestorRef>', $xml);
+        $this->assertMatchesRegularExpression('#<RequestTimestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z</RequestTimestamp>#', $xml);
+        $this->assertStringContainsString('<StopPointRef>de:00000:1001</StopPointRef>', $xml);
+        $this->assertStringContainsString('<NumberOfResults>10</NumberOfResults>', $xml);
+        $this->assertStringContainsString('<StopEventType>departure</StopEventType>', $xml);
+        $this->assertStringContainsString('<IncludeRealtimeData>true</IncludeRealtimeData>', $xml);
+        $this->assertStringNotContainsString('siri:', $xml);
+        $this->assertStringNotContainsString('<DepArrTime>', $xml);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('requestorRef must not be empty');
+        PulpTrias::stopEventRequest('de:00000:1001', ' ');
+    }
+
+    public function testTripRequestSupportsAddressGeoAndStopLocations(): void
+    {
+        $xml = PulpTrias::tripRequest(
             origin: ['locality' => 'Metropolis', 'street' => 'Main St', 'houseNumber' => '1', 'depArrTime' => '2026-06-01T10:30:00Z'],
-            destination: ['lon' => 10.52, 'lat' => 52.27],
+            destination: ['lon' => 9.75, 'lat' => 50.25],
             requestorRef: 'test-client',
             options: [
                 'limit' => 5,
@@ -108,17 +141,27 @@ class TriasTest extends TestCase
             ],
         );
 
+        $this->assertStringContainsString('<siri:RequestorRef>test-client</siri:RequestorRef>', $xml);
         $this->assertStringContainsString('<LocalityName>Metropolis</LocalityName>', $xml);
         $this->assertStringContainsString('<StreetName>Main St</StreetName>', $xml);
         $this->assertStringContainsString('<HouseNumber>1</HouseNumber>', $xml);
-        $this->assertStringContainsString('<Longitude>10.52</Longitude>', $xml);
-        $this->assertStringContainsString('<Latitude>52.27</Latitude>', $xml);
+        $this->assertStringContainsString('<DepArrTime>2026-06-01T10:30:00Z</DepArrTime>', $xml);
+        $this->assertStringContainsString('<Longitude>9.75</Longitude>', $xml);
+        $this->assertStringContainsString('<Latitude>50.25</Latitude>', $xml);
         $this->assertStringContainsString('<AlgorithmType>minChanges</AlgorithmType>', $xml);
         $this->assertStringContainsString('<IncludeFares>true</IncludeFares>', $xml);
         $this->assertStringContainsString('<IncludeTrackSections>false</IncludeTrackSections>', $xml);
 
         $doc = simplexml_load_string($xml);
         $this->assertNotFalse($doc);
+
+        $stopToStop = PulpTrias::tripRequest(
+            ['stopPointRef' => 'de:00000:1001'],
+            ['stopPointRef' => 'de:00000:1002'],
+            'test-client',
+        );
+        $this->assertStringContainsString('<StopPointRef>de:00000:1001</StopPointRef>', $stopToStop);
+        $this->assertStringContainsString('<StopPointRef>de:00000:1002</StopPointRef>', $stopToStop);
     }
 
     public function testParseStopEventsExtractsRealtimeDelayBaysAndFallbacks(): void
@@ -147,91 +190,91 @@ class TriasTest extends TestCase
         $this->assertFalse($events[1]['realtime']);
         $this->assertNull($events[1]['delaySeconds']);
         $this->assertTrue($events[1]['cancelled']);
+
+        $this->assertNull(TriasResponseParser::parseErrorMessage(self::SAMPLE_STOP_EVENT_RESPONSE));
+        $this->assertSame('STOPEVENT_LOCATIONUNSERVED', TriasResponseParser::parseErrorMessage(self::ERROR_RESPONSE));
     }
 
-    public function testClientPostsXmlWithAuthHeadersAndRaisesProtocolErrors(): void
+    public function testParseStopEventsStepReplacesXmlContentWithRecords(): void
     {
-        $history = [];
-        $mock = new MockHandler([
-            new Response(200, ['Content-Type' => 'application/xml'], self::SAMPLE_STOP_EVENT_RESPONSE),
-            new Response(200, ['Content-Type' => 'application/xml'], self::SAMPLE_STOP_EVENT_RESPONSE),
-            new Response(200, ['Content-Type' => 'application/xml'], '<Trias xmlns="http://www.vdv.de/trias"><ServiceDelivery><ErrorMessage><Text>Access denied</Text></ErrorMessage></ServiceDelivery></Trias>'),
-        ]);
-        $stack = HandlerStack::create($mock);
-        $stack->push(Middleware::history($history));
-        $httpClient = new Client(['handler' => $stack]);
+        $file = new File('departures.json');
+        $file->content = self::SAMPLE_STOP_EVENT_RESPONSE;
 
-        $bearerClient = PulpTrias::client(
-            endpointUrl: 'https://trias.example.org/api',
-            requestorRef: 'my-app',
-            options: ['bearerToken' => 'secret-token'],
-            httpClient: $httpClient,
-        );
+        $result = Pulp::start()
+            ->pipe(PulpTrias::parseStopEvents())
+            ->run($file);
 
-        $events = $bearerClient->stopEvents('de:00001:100', ['limit' => 4]);
-        $this->assertCount(2, $events);
-        $this->assertSame('Bearer secret-token', $history[0]['request']->getHeaderLine('Authorization'));
-        $this->assertStringContainsString('<StopPointRef>de:00001:100</StopPointRef>', (string) $history[0]['request']->getBody());
+        $this->assertCount(1, $result);
+        $this->assertSame('departures.json', $result[0]->fileName);
+        $this->assertCount(2, $result[0]->content);
+        $this->assertSame('M1', $result[0]->content[0]['line']);
+        $this->assertSame('BUS-42', $result[0]->content[1]['line']);
+    }
 
-        $basicClient = PulpTrias::client(
-            endpointUrl: 'https://trias.example.org/api',
-            requestorRef: 'my-app',
-            options: ['username' => 'user', 'password' => 'pass'],
-            httpClient: $httpClient,
-        );
-        $basicClient->stopEvents('de:00001:100');
-        $this->assertSame('Basic ' . base64_encode('user:pass'), $history[1]['request']->getHeaderLine('Authorization'));
+    public function testParseStopEventsStepHandlesTriasErrorMessages(): void
+    {
+        $file = new File('departures.json');
+        $file->content = self::ERROR_RESPONSE;
+        $lenient = Pulp::start()
+            ->pipe(PulpTrias::parseStopEvents(['throwOnErrorMessage' => false]))
+            ->run($file);
+
+        $this->assertSame([], $lenient[0]->content);
+
+        $file = new File('departures.json');
+        $file->content = self::ERROR_RESPONSE;
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('TRIAS error: Access denied');
-        $bearerClient->stopEvents('de:00001:100');
+        $this->expectExceptionMessage('TRIAS error in "departures.json": STOPEVENT_LOCATIONUNSERVED');
+        Pulp::start()
+            ->pipe(PulpTrias::parseStopEvents())
+            ->run($file);
     }
 
-    public function testPulpHandlersFetchAndParseStopEvents(): void
+    public function testSrcHttpPipelinePostsStopEventRequestAndParsesResponse(): void
     {
-        $mock = new MockHandler([
-            new Response(200, ['Content-Type' => 'application/xml'], self::SAMPLE_STOP_EVENT_RESPONSE),
-            new Response(500, [], 'Server Error'),
-            new Response(200, ['Content-Type' => 'application/xml'], self::SAMPLE_STOP_EVENT_RESPONSE),
-        ]);
-        $trias = new TriasClient('https://trias.example.org/api', 'my-app', new Client(['handler' => HandlerStack::create($mock)]));
+        $history = [];
+        $stack = HandlerStack::create(new MockHandler([
+            new Response(200, ['Content-Type' => 'text/xml'], self::SAMPLE_STOP_EVENT_RESPONSE),
+        ]));
+        $stack->push(Middleware::history($history));
+        $client = new Client(['handler' => $stack]);
 
-        $single = Pulp::start()
-            ->pipe(PulpTrias::srcStopEvents($trias, 'de:00001:100', 'central.json'))
-            ->run();
-
-        $this->assertCount(1, $single);
-        $this->assertSame('central.json', $single[0]->fileName);
-        $this->assertSame('de:00001:100', $single[0]->content['stopId']);
-        $this->assertCount(2, $single[0]->content['events']);
-
-        $multi = Pulp::start()
-            ->pipe(PulpTrias::srcStopEvents($trias, ['de:bad', 'de:00001:100'], 'ignored.json', [
-                'skipExceptions' => true,
-                'logSkipExceptions' => false,
-            ]))
-            ->run();
-
-        $this->assertCount(1, $multi);
-        $this->assertSame('de_00001_100.json', $multi[0]->fileName);
-
-        $xmlFile = new File('raw.xml');
-        $xmlFile->content = self::SAMPLE_STOP_EVENT_RESPONSE;
-        $parsed = Pulp::start()
-            ->pipe(Pulp::src($xmlFile))
+        $result = Pulp::start()
+            ->pipe(Pulp::srcHttp('POST', 'https://trias.example.org/trias', [
+                'headers' => [...PulpTrias::REQUEST_HEADERS, 'Authorization' => 'Bearer test-token'],
+                'body' => PulpTrias::stopEventRequest('de:00001:100', 'test-client', [
+                    'limit' => 4,
+                    'timestamp' => '2026-06-01T09:55:00Z',
+                ]),
+            ], 'departures.json', ['client' => $client]))
             ->pipe(PulpTrias::parseStopEvents())
             ->run();
 
-        $this->assertCount(2, $parsed[0]->content);
-        $this->assertSame('M1', $parsed[0]->content[0]['line']);
+        $this->assertCount(1, $history);
+        $request = $history[0]['request'];
+        $this->assertSame('POST', $request->getMethod());
+        $this->assertSame('https://trias.example.org/trias', (string) $request->getUri());
+        $this->assertSame('text/xml; charset=utf-8', $request->getHeaderLine('Content-Type'));
+        $this->assertSame('Bearer test-token', $request->getHeaderLine('Authorization'));
+        $body = (string) $request->getBody();
+        $this->assertStringContainsString('<RequestorRef>test-client</RequestorRef>', $body);
+        $this->assertStringContainsString('<StopPointRef>de:00001:100</StopPointRef>', $body);
+        $this->assertStringContainsString('<NumberOfResults>4</NumberOfResults>', $body);
+
+        $this->assertCount(1, $result);
+        $this->assertSame('departures.json', $result[0]->fileName);
+        $this->assertSame(200, $result[0]->httpStatus);
+        $this->assertCount(2, $result[0]->content);
+        $this->assertSame(180, $result[0]->content[0]['delaySeconds']);
+        $this->assertTrue($result[0]->content[1]['cancelled']);
     }
 
-    public function testFormatXmlAndInvalidEndpointValidation(): void
+    public function testFormatXmlPrettyPrintsAndPassesThroughInvalidXml(): void
     {
         $formatted = TriasResponseParser::formatXml('<Trias><A><B>1</B></A></Trias>');
         $this->assertStringContainsString("\n  <A>", $formatted);
 
-        $this->expectException(InvalidArgumentException::class);
-        new TriasClient('not-a-url', 'req');
+        $this->assertSame('not xml', TriasResponseParser::formatXml('not xml'));
     }
 }
