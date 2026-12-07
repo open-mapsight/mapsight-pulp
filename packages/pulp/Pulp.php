@@ -99,8 +99,12 @@ class Pulp implements Handler
     }
 
     /**
+     * Writes incoming files atomically via a temporary file in the destination directory
+     * followed by `rename()`, cleaning up the temporary file on error. Path-backed files
+     * are streamed in chunks without loading their full contents into memory.
+     *
      * ## Options
-     * * `flush`: `fflush`es files to disk (default: `false`)
+     * * `flush`: `fflush`es (and `fsync`s local files) before renaming into place (default: `false`)
      * * `handleLogicallyEmpty`: skips write if the "virtual" file has its `isLogicallyEmpty`
      *   parameter set to `true` and the size of the "physical" destination file has the same
      *   length as the value in `logicallyEmptyContent`, **REGARDLESS OF THE ACTUALL CONTENT**.
@@ -138,7 +142,7 @@ class Pulp implements Handler
     /**
      * Create `$directory` (and parents) if needed, then return the path.
      */
-    public static function ensureDirectory(string $directory, int $permissions = 0775): string
+    public static function ensureDirectory(string $directory, int $permissions = 0o775): string
     {
         return pulp\Utils::ensureDirectory($directory, $permissions);
     }

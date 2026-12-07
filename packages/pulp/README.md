@@ -63,6 +63,7 @@ $results = Pulp::start()
 - `$file->srcFileName`: the original source name/path.
 - `$file->content`: dynamic content property. For files sourced from disk, this lazy-loads the full file on first access.
 - `$file->stream()`: returns a readable stream. For path-backed files this opens the source file directly; for generated string content it creates a temporary stream.
+- `$file->isPathBacked()` / `$file->getContentPath()` / `$file->setContentPath($path, $unlinkOnDestruct = false)`: inspect or replace a file's backing path on disk without loading its contents into memory.
 - Additional properties can be attached dynamically, for example `$file->stats` or `$file->isLogicallyEmpty`.
 
 Use `$file->content` for normal transforms. Use `$file->stream()` in handlers that need to process large files without loading them completely.
@@ -127,7 +128,9 @@ $cacheDir = Pulp::ensureDirectory(__DIR__ . '/cache');
 
 ### Pulp::dest($directory, array $options = [])
 
-Writes incoming files into `$directory` using each file's `fileName`.
+Writes incoming files atomically into `$directory` using each file's `fileName`. Each file is written to a unique temporary file in the destination directory and moved into place with `rename()`, cleaning up the temporary file on error so readers never observe partial or truncated output. Path-backed files are streamed in chunks without loading their full contents into memory.
+
+The replacement keeps the permissions of the file it replaces and writes through a symlinked target. It needs write access to the destination directory and does not keep the replaced file's owner or hard links.
 
 ```php
 ->pipe(Pulp::dest(__DIR__ . '/result'))
@@ -135,7 +138,7 @@ Writes incoming files into `$directory` using each file's `fileName`.
 
 Common options:
 
-- `flush`: call `fflush()` after writing.
+- `flush`: call `fflush()` (and `fsync()` on local files) before renaming into place.
 - `skipExceptions`: log write errors and continue.
 - `logSkipExceptions`: `stderr`, `stdout`, or `false`.
 

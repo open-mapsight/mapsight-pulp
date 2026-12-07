@@ -40,64 +40,183 @@ class DestHandler extends AbstractHandler
         $dest = $this->cp->directory . '/' . $file->fileName;
         Utils::ensureDirectory(dirname($dest), 0o777);
 
-        // we need to open the file to lock it.
-        // using "c" instead of "w", "w" would truncate the file
-        $h = fopen($dest, 'cb');
-        if ($h === false) {
-            throw new RuntimeException('Unable to open file "' . $dest . '"');
+        // Write through a symlinked target like a plain fopen() would, instead of
+        // replacing the link itself with the renamed temporary file.
+        if (is_link($dest)) {
+            $resolved = realpath($dest);
+            if ($resolved !== false) {
+                $dest = $resolved;
+            }
+        }
+        $destDir = dirname($dest);
+
+        if (
+            isset(
+                $this->cp->options['handleLogicallyEmpty'],
+                $file->isLogicallyEmpty
+            ) &&
+            $this->cp->options['handleLogicallyEmpty'] === true &&
+            $file->isLogicallyEmpty === true
+        ) {
+            $emptyContent = $this->cp->options['logicallyEmptyContent'] ?? '';
+
+            $file->content = $emptyContent;
+
+            if (is_file($dest) && @filesize($dest) === strlen($emptyContent)) {
+                return;
+            }
         }
 
+        $source = null;
+        $stringContent = null;
+        if ($file->hasStringContent()) {
+            $stringContent = $file->content;
+        } else {
+            $source = $file->stream();
+        }
+
+        $tmpPath = null;
+        $handle = null;
+        $renamed = false;
+        $umask = umask();
+
         try {
-            if (flock($h, LOCK_EX) === false) {
-                throw new RuntimeException('Unable to lock file "' . $dest . '"');
+            [$tmpPath, $handle] = $this->createTempFile($destDir, basename($dest));
+
+            if ($stringContent !== null) {
+                $this->writeAll($handle, $stringContent, $dest);
+            } else {
+                $this->copyStream($source, $handle, $dest);
             }
 
-            try {
-                $writeFile = true;
+            if (fflush($handle) === false) {
+                throw new RuntimeException('Unable to flush file "' . $dest . '"');
+            }
 
-                if (
-                    isset(
-                        $this->cp->options['handleLogicallyEmpty'],
-                        $file->isLogicallyEmpty
-                    ) &&
-                    $this->cp->options['handleLogicallyEmpty'] === true &&
-                    $file->isLogicallyEmpty === true
-                ) {
-                    $emptyContent = $this->cp->options['logicallyEmptyContent'] ?? '';
+            $meta = stream_get_meta_data($handle);
+            $isPlainFile = ($meta['wrapper_type'] ?? '') === 'plainfile';
 
-                    $file->content = $emptyContent;
+            if (
+                isset($this->cp->options['flush'])
+                && $this->cp->options['flush'] === true
+                && $isPlainFile
+                && function_exists('fsync')
+                && @fsync($handle) === false
+            ) {
+                throw new RuntimeException('Unable to sync file "' . $dest . '"');
+            }
 
-                    if (@filesize($dest) === strlen($emptyContent)) {
-                        $writeFile = false;
+            $closed = fclose($handle);
+            $handle = null;
+            if ($closed === false) {
+                throw new RuntimeException('Unable to close temporary file for "' . $dest . '"');
+            }
+
+            if (is_resource($source)) {
+                @fclose($source);
+                $source = null;
+            }
+
+            if ($isPlainFile) {
+                // The temporary file was created private; publish it with the
+                // permissions of the file it replaces, or the umask default.
+                $mode = 0o666 & ~$umask;
+                if (is_file($dest)) {
+                    $existingPerms = @fileperms($dest);
+                    if ($existingPerms !== false) {
+                        $mode = $existingPerms & 0o777;
                     }
                 }
 
-                if ($writeFile) {
-                    if (ftruncate($h, 0) === false) {
-                        throw new RuntimeException('Unable to truncate file "' . $dest . '"');
-                    }
-
-                    if (fwrite($h, $file->content) === false) {
-                        throw new RuntimeException('Unable to write to file "' . $dest . '"');
-                    }
-                }
-
-                if (
-                    isset($this->cp->options['flush'])
-                    && $this->cp->options['flush'] === true
-                    && fflush($h) === false
-                ) {
-                    throw new RuntimeException('Unable to flush file "' . $dest . '"');
-                }
-            } finally {
-                if (flock($h, LOCK_UN) === false) {
-                    throw new RuntimeException('Unable to unlock file "' . $dest . '"');
+                if (@chmod($tmpPath, $mode) === false) {
+                    throw new RuntimeException('Unable to set permissions on temporary file for "' . $dest . '"');
                 }
             }
+
+            if (@rename($tmpPath, $dest) === false) {
+                throw new RuntimeException('Unable to move temporary file into place for "' . $dest . '"');
+            }
+
+            $renamed = true;
         } finally {
-            if (fclose($h) === false) {
-                throw new RuntimeException('Unable to close file "' . $dest . '"');
+            if (is_resource($source)) {
+                @fclose($source);
             }
+            if (is_resource($handle)) {
+                @fclose($handle);
+            }
+            if (!$renamed && $tmpPath !== null) {
+                @unlink($tmpPath);
+            }
+        }
+    }
+
+    /**
+     * Create a unique temporary file in the destination directory so `rename()` is atomic
+     * on the same filesystem. Local files are created owner-only so content is never
+     * readable by others before the final permissions are applied.
+     *
+     * @return array{0: string, 1: resource}
+     */
+    private function createTempFile(string $directory, string $targetBaseName): array
+    {
+        $safeBase = preg_replace('/[^A-Za-z0-9._-]/', '_', $targetBaseName) ?? 'pulp';
+        if (in_array($safeBase, ['', '.', '..'], true)) {
+            $safeBase = 'pulp';
+        }
+        $safeBase = substr($safeBase, 0, 100);
+
+        for ($attempt = 0; $attempt < 16; $attempt++) {
+            $tmpPath = $directory . '/.' . $safeBase . '.pulp-tmp-' . getmypid() . '-' . bin2hex(random_bytes(8));
+            $previousUmask = umask(0o077);
+            try {
+                $handle = @fopen($tmpPath, 'xb');
+            } finally {
+                umask($previousUmask);
+            }
+            if ($handle !== false) {
+                return [$tmpPath, $handle];
+            }
+            if (!file_exists($tmpPath)) {
+                break;
+            }
+        }
+
+        throw new RuntimeException('Unable to create temporary file in "' . $directory . '"');
+    }
+
+    /**
+     * @param resource $source
+     * @param resource $target
+     */
+    private function copyStream($source, $target, string $dest): void
+    {
+        while (!feof($source)) {
+            $chunk = @fread($source, 65536);
+            if ($chunk === false || ($chunk === '' && !feof($source))) {
+                throw new RuntimeException('Unable to read source content for "' . $dest . '"');
+            }
+            if ($chunk !== '') {
+                $this->writeAll($target, $chunk, $dest);
+            }
+        }
+    }
+
+    /**
+     * @param resource $handle
+     */
+    private function writeAll($handle, string $data, string $dest): void
+    {
+        $length = strlen($data);
+        $written = 0;
+
+        while ($written < $length) {
+            $chunk = $written === 0 ? $data : substr($data, $written);
+            $bytes = @fwrite($handle, $chunk);
+            if ($bytes === false || $bytes === 0) {
+                throw new RuntimeException('Unable to write to file "' . $dest . '"');
+            }
+            $written += $bytes;
         }
     }
 }

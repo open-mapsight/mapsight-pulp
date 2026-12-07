@@ -11,10 +11,27 @@ namespace OpenMapsight\pulp;
  */
 final class SharedTempPath
 {
+    private bool $kept = false;
+
     public function __construct(private readonly string $path) {}
+
+    public function getPath(): string
+    {
+        return $this->path;
+    }
+
+    /**
+     * Leave the path on disk when the last reference is released.
+     */
+    public function keep(): void
+    {
+        $this->kept = true;
+    }
 
     public function __destruct()
     {
-        @unlink($this->path);
+        if (!$this->kept) {
+            @unlink($this->path);
+        }
     }
 }
