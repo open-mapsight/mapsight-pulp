@@ -195,6 +195,61 @@ class TriasTest extends TestCase
         $this->assertSame('STOPEVENT_LOCATIONUNSERVED', TriasResponseParser::parseErrorMessage(self::ERROR_RESPONSE));
     }
 
+    public function testParseStopEventsReadsTimesFromThisCallOnly(): void
+    {
+        $call = static fn(string $element, string $stop, string $times): string => <<<XML
+            <trias:{$element}>
+              <trias:CallAtStop>
+                <trias:StopPointRef>{$stop}</trias:StopPointRef>
+                {$times}
+              </trias:CallAtStop>
+            </trias:{$element}>
+            XML;
+        $departure = static fn(string $planned, string $estimated = ''): string => '<trias:ServiceDeparture><trias:TimetabledTime>' . $planned . '</trias:TimetabledTime>'
+            . ($estimated !== '' ? '<trias:EstimatedTime>' . $estimated . '</trias:EstimatedTime>' : '') . '</trias:ServiceDeparture>';
+        $arrival = static fn(string $planned, string $estimated = ''): string => '<trias:ServiceArrival><trias:TimetabledTime>' . $planned . '</trias:TimetabledTime>'
+            . ($estimated !== '' ? '<trias:EstimatedTime>' . $estimated . '</trias:EstimatedTime>' : '') . '</trias:ServiceArrival>';
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><trias:Trias version="1.2" xmlns:trias="http://www.vdv.de/trias">'
+            . '<trias:ServiceDelivery><trias:DeliveryPayload><trias:StopEventResponse>'
+            // Previous and onward calls come before and after the requested call.
+            . '<trias:StopEventResult><trias:StopEvent>'
+            . $call('PreviousCall', 'de:00001:100', $departure('2026-06-01T09:50:00Z', '2026-06-01T09:52:00Z'))
+            . $call('ThisCall', 'de:00001:200', $departure('2026-06-01T10:00:00Z', '2026-06-01T10:03:00Z'))
+            . $call('OnwardCall', 'de:00001:300', $departure('2026-06-01T10:10:00Z', '2026-06-01T10:14:00Z'))
+            . '<trias:Service><trias:LineRef>L1</trias:LineRef></trias:Service>'
+            . '</trias:StopEvent></trias:StopEventResult>'
+            // At the last stop there is only an arrival.
+            . '<trias:StopEventResult><trias:StopEvent>'
+            . $call('PreviousCall', 'de:00001:200', $departure('2026-06-01T10:20:00Z', '2026-06-01T10:21:00Z'))
+            . $call('ThisCall', 'de:00001:300', $arrival('2026-06-01T10:30:00Z', '2026-06-01T10:32:00Z'))
+            . '<trias:Service><trias:LineRef>L2</trias:LineRef></trias:Service>'
+            . '</trias:StopEvent></trias:StopEventResult>'
+            // A departure without an estimate does not borrow the arrival's estimate.
+            . '<trias:StopEventResult><trias:StopEvent>'
+            . $call('ThisCall', 'de:00001:200', $arrival('2026-06-01T10:38:00Z', '2026-06-01T10:41:00Z') . $departure('2026-06-01T10:40:00Z'))
+            . '<trias:Service><trias:LineRef>L3</trias:LineRef></trias:Service>'
+            . '</trias:StopEvent></trias:StopEventResult>'
+            . '</trias:StopEventResponse></trias:DeliveryPayload></trias:ServiceDelivery></trias:Trias>';
+
+        $events = TriasResponseParser::parseStopEvents($xml);
+
+        $this->assertSame(
+            [
+                ['L1', 'de:00001:200', '2026-06-01T10:00:00Z', '2026-06-01T10:03:00Z', 180],
+                ['L2', 'de:00001:300', '2026-06-01T10:30:00Z', '2026-06-01T10:32:00Z', 120],
+                ['L3', 'de:00001:200', '2026-06-01T10:40:00Z', '', null],
+            ],
+            array_map(static fn(array $event): array => [
+                $event['line'],
+                $event['stopPointRef'],
+                $event['plannedTime'],
+                $event['estimatedTime'],
+                $event['delaySeconds'],
+            ], $events),
+        );
+    }
+
     public function testParseStopEventsStepReplacesXmlContentWithRecords(): void
     {
         $file = new File('departures.json');
