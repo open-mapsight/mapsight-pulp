@@ -1,0 +1,62 @@
+{
+    "name": "mapsight/pulp-laravel",
+    "description": "Runs Pulp jobs from Laravel: scheduler, queue, Artisan commands as jobs, run history in the database.",
+    "type": "library",
+    "keywords": [
+        "mapsight",
+        "pulp",
+        "laravel",
+        "scheduler",
+        "jobs"
+    ],
+    "homepage": "https://github.com/open-mapsight/mapsight-pulp",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Paul Golmann",
+            "email": "mail@pje-web.de",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
+        "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-laravel"
+    },
+    "require": {
+        "php": "^8.3",
+        "illuminate/bus": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/cache": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/console": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/database": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/http": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/queue": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/routing": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/support": "^11.0 || ^12.0 || ^13.0",
+        "mapsight/pulp-jobs": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "OpenMapsight\\pulplaravel\\": "src"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "OpenMapsight\\pulplaravel\\PulpJobsServiceProvider"
+            ]
+        }
+    },
+    "archive": {
+        "exclude": [
+            "*",
+            ".*",
+            "!/src/*",
+            "!/config/*",
+            "!/database/*",
+            "!/README.md",
+            "!/CHANGELOG.md",
+            "!/LICENSE"
+        ]
+    }
+}

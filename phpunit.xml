@@ -54,6 +54,12 @@
         <testsuite name="pulp-ogc">
             <directory>packages/pulp-ogc/test</directory>
         </testsuite>
+        <testsuite name="pulp-jobs">
+            <directory>packages/pulp-jobs/test</directory>
+        </testsuite>
+        <testsuite name="pulp-laravel">
+            <directory>packages/pulp-laravel/test</directory>
+        </testsuite>
         <testsuite name="pulp-pdo">
             <directory>packages/pulp-pdo/test</directory>
         </testsuite>
