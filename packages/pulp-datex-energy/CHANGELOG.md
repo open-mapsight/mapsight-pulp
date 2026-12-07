@@ -7,6 +7,7 @@ All notable changes to `mapsight/pulp-datex-energy` are documented here.
 ### Changed
 
 - Ship the MIT license text (`LICENSE`) with the package.
+- Require PHP 8.3 or later.
 
 ## 1.1.2 - 2026-10-30
 

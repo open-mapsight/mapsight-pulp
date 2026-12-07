@@ -21,7 +21,7 @@
         "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-cache"
     },
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "mapsight/pulp": "*"
     },
     "autoload": {

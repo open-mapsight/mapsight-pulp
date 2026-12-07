@@ -12,3 +12,4 @@ All notable changes to `mapsight/pulp-geojson` are documented here.
 ### Changed
 
 - Ship the MIT license text (`LICENSE`) with the package.
+- Require PHP 8.3 or later and drop the `symfony/polyfill-php83` dependency.
