@@ -125,8 +125,10 @@ final readonly class FileJobStore implements JobStore
     private function runningRun(string $job): ?JobRun
     {
         $path = $this->runningPath($job);
+        // Another process can finish the run and remove the marker between the check and the read.
+        $json = is_file($path) ? @file_get_contents($path) : false;
 
-        return is_file($path) ? $this->decode((string) file_get_contents($path)) : null;
+        return $json === false ? null : $this->decode($json);
     }
 
     /**
