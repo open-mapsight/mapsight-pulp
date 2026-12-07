@@ -15,6 +15,7 @@ use OpenMapsight\pulp\Handler;
 use OpenMapsight\pulp\ManifestHandler;
 use OpenMapsight\pulp\MapHandler;
 use OpenMapsight\pulp\MergeHandler;
+use OpenMapsight\pulp\PurgeWebhookHandler;
 use OpenMapsight\pulp\RepairDoubleEncodedUtf8Handler;
 use OpenMapsight\pulp\ResultsHandler;
 use OpenMapsight\pulp\ServeHttpHandler;
@@ -120,6 +121,8 @@ class Pulp implements Handler
      *
      *   (default: `false`)
      * * `logicallyEmptyContent`: see `handleLogicallyEmpty` option (default: `""`)
+     * * `onWrite`: optional callback `fn (string $destPath, File $file): void` invoked right
+     *   after each file is atomically renamed into place.
      * * `skipExceptions`: Ignores exceptions and logs them. (default: `false`)
      * * `logSkipExceptions`: (default: `"stderr"`)
      *   * `false`: no logging
@@ -262,9 +265,52 @@ class Pulp implements Handler
         return new ManifestHandler($fileName, $entryMapper, $documentMapper);
     }
 
-    public static function serveHttp(): ServeHttpHandler
+    /**
+     * Serves the first incoming file over HTTP and ignores later files.
+     *
+     * ## Options
+     * * `contentType`: value for the `Content-Type` header (default: omitted)
+     * * `cacheControl`: value for the `Cache-Control` header (default: omitted)
+     * * `etag`: compute a SHA-256 `ETag` and answer `304 Not Modified` on matching
+     *   `If-None-Match` (strong or weak `W/`) headers (default: `false`)
+     * * `disposition`: `'inline'` (default), `'attachment'`, or `false`/`null` to omit
+     *   the `Content-Disposition` header
+     * * `headers`: extra `name => value` HTTP response headers
+     * * `exit`: call `exit` after sending the response (default: `true`)
+     *
+     * @param array<string, mixed> $options
+     */
+    public static function serveHttp(array $options = []): ServeHttpHandler
     {
-        return new ServeHttpHandler();
+        return new ServeHttpHandler($options);
+    }
+
+    /**
+     * Passes every file through unchanged and POSTs JSON purge notifications
+     * (`{"urls": [...]}`) to `$endpointUrl`.
+     *
+     * Return an empty array from `$urlsForFile` to skip notification for a file,
+     * or `null` to send an empty `{}` body (full purge).
+     *
+     * ## Options
+     * * `batch`: collect URLs across all files and send one deduplicated POST at
+     *   stream end (default: `false`)
+     * * `failOpen`: log errors instead of failing the pipeline (default: `true`)
+     * * `logErrors`: `'stderr'` (default), `'stdout'`, or `false`
+     * * `timeout`: request timeout in seconds (default: `2.0`)
+     * * `connectTimeout`: connect timeout in seconds (default: `0.5`)
+     * * `headers`: extra HTTP request headers (for example `Authorization`)
+     * * `client`: injectable Guzzle `ClientInterface` (useful in tests)
+     *
+     * @param callable(pulp\File): (list<string>|null) $urlsForFile
+     * @param array<string, mixed> $options
+     */
+    public static function purgeWebhook(
+        string $endpointUrl,
+        callable $urlsForFile,
+        array $options = []
+    ): PurgeWebhookHandler {
+        return new PurgeWebhookHandler($endpointUrl, $urlsForFile, $options);
     }
 
     /**

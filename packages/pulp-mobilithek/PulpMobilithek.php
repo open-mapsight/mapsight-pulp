@@ -66,6 +66,16 @@ class PulpMobilithek
     }
 
     /**
+     * Read an HTTP proxy URL from standard environment variables.
+     *
+     * @param ?list<string> $envNames
+     */
+    public static function proxyFromEnv(?array $envNames = null): string
+    {
+        return MobilithekRequest::proxyFromEnv($envNames);
+    }
+
+    /**
      * Default Mobilithek Guzzle options: gzip, P12 client cert, subscription query.
      *
      * @param array<string, mixed> $guzzleOptions

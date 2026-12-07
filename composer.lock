@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "90f22599bd8a21dd7b7d5519d512c505",
+    "content-hash": "2ae654e08dee757046e49df47e007f13",
     "packages": [
         {
             "name": "brick/math",
@@ -2177,7 +2177,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-concert",
-                "reference": "94c4a744fc2568de452183b1e59ba8c20f77b7d2"
+                "reference": "a97c85175e39fb7918406bf8608e106f3b1e74a1"
             },
             "require": {
                 "ext-dom": "*",
@@ -2195,6 +2195,10 @@
                 "mapsight/pulp-xml": "*",
                 "phpunit/phpunit": "^11.0",
                 "roave/security-advisories": "dev-latest"
+            },
+            "suggest": {
+                "ext-soap": "Required when using PulpConcert::srcOcpi2() in direct SOAP mode or Ocpi2SoapRelay with its default SOAP caller.",
+                "mapsight/pulp-soap": "Required when using PulpConcert::srcOcpi2() in direct SOAP mode."
             },
             "type": "library",
             "autoload": {
@@ -2260,13 +2264,16 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-datex-energy",
-                "reference": "7fee2feb95507473694441a7de91fe6f8bd76431"
+                "reference": "ac7bff8cf868a53a5526b70968e13e1c30118814"
             },
             "require": {
                 "ext-json": "*",
                 "mapsight/pulp": "*",
                 "mapsight/pulp-mobilithek": "*",
                 "php": "^8.3"
+            },
+            "suggest": {
+                "mapsight/pulp-json": "Decode GeoJSON files before combineCoincident()"
             },
             "type": "library",
             "autoload": {
@@ -2522,7 +2529,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-geojson",
-                "reference": "d72fb0dcc377fd065e28b8dfa2d90153fb8af5ff"
+                "reference": "89e16fc0d057b647c69a57596b258e7c0c727a5e"
             },
             "require": {
                 "ext-json": "*",
@@ -2530,6 +2537,7 @@
                 "mapsight/geojson-reproject": "*",
                 "mapsight/pulp": "*",
                 "mapsight/pulp-json": "*",
+                "mjaschen/phpgeo": "^6.0",
                 "phayes/geophp": "^1",
                 "php": "^8.3",
                 "stepandalecky/kml-parser": "^0.2.2",
@@ -3316,6 +3324,70 @@
             }
         },
         {
+            "name": "mapsight/pulp-trias",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/pulp-trias",
+                "reference": "0cd332bd2b0e240074571619740afc4d1579c366"
+            },
+            "require": {
+                "ext-dom": "*",
+                "ext-libxml": "*",
+                "ext-simplexml": "*",
+                "mapsight/pulp": "*",
+                "php": "^8.3"
+            },
+            "type": "library",
+            "autoload": {
+                "classmap": [
+                    "PulpTrias.php"
+                ],
+                "psr-4": {
+                    "OpenMapsight\\pulptrias\\": "src"
+                }
+            },
+            "archive": {
+                "exclude": [
+                    "*",
+                    ".*",
+                    "!/src/*",
+                    "!/PulpTrias.php",
+                    "!/README.md",
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Paul Golmann",
+                    "email": "mail@pje-web.de",
+                    "role": "Developer"
+                }
+            ],
+            "description": "VDV 431 TRIAS 1.2 XML request builders, response parser, and Pulp parse step for public transit departures and trips.",
+            "homepage": "https://github.com/open-mapsight/mapsight-pulp",
+            "keywords": [
+                "departures",
+                "mapsight",
+                "pulp",
+                "transit",
+                "trias",
+                "vdv431"
+            ],
+            "support": {
+                "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
+                "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-trias"
+            },
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "mapsight/pulp-xml",
             "version": "dev-main",
             "dist": {
@@ -3433,6 +3505,90 @@
                 "symlink": true,
                 "relative": true
             }
+        },
+        {
+            "name": "mjaschen/phpgeo",
+            "version": "6.0.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/mjaschen/phpgeo.git",
+                "reference": "2ad586fdcecc33ab879268fc691f1802d8c1cb05"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/mjaschen/phpgeo/zipball/2ad586fdcecc33ab879268fc691f1802d8c1cb05",
+                "reference": "2ad586fdcecc33ab879268fc691f1802d8c1cb05",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.3.6",
+                "phpunit/phpunit": "^11.5.58",
+                "squizlabs/php_codesniffer": "^4.0.4"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Location\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Marcus Jaschen",
+                    "email": "mjaschen@gmail.com",
+                    "homepage": "https://www.marcusjaschen.de/"
+                }
+            ],
+            "description": "Simple Yet Powerful Geo Library",
+            "homepage": "https://phpgeo.marcusjaschen.de/",
+            "keywords": [
+                "Polygon",
+                "area",
+                "bearing",
+                "bounds",
+                "calculation",
+                "coordinate",
+                "distance",
+                "earth",
+                "ellipsoid",
+                "geo",
+                "geofence",
+                "gis",
+                "gps",
+                "haversine",
+                "length",
+                "perpendicular",
+                "point",
+                "polyline",
+                "projection",
+                "simplify",
+                "track",
+                "vincenty"
+            ],
+            "support": {
+                "docs": "https://phpgeo.marcusjaschen.de/Installation.html",
+                "email": "mjaschen@gmail.com",
+                "issues": "https://github.com/mjaschen/phpgeo/issues",
+                "source": "https://github.com/mjaschen/phpgeo/tree/6.0.5"
+            },
+            "funding": [
+                {
+                    "url": "https://www.paypal.com/paypalme/mjaschen",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/mjaschen",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-11-27T09:15:31+00:00",
+            "published-time": "2026-11-27T09:17:42+00:00"
         },
         {
             "name": "monolog/monolog",
@@ -12262,6 +12418,7 @@
         "mapsight/pulp-search-index": 20,
         "mapsight/pulp-soap": 20,
         "mapsight/pulp-tic": 20,
+        "mapsight/pulp-trias": 20,
         "mapsight/pulp-xml": 20,
         "mapsight/pulp-zip": 20
     },

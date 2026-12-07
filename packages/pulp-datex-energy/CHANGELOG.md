@@ -4,6 +4,11 @@ All notable changes to `mapsight/pulp-datex-energy` are documented here.
 
 ## Unreleased
 
+### Added
+
+- `DatexEnergyConnectors` for standard AFIR DATEX II connector code labels (`de`/`en`), kW formatting/parsing, and configurable power-bucket tags.
+- `DatexEnergySiteMerger`, `PulpDatexEnergy::mergeLocalSites()`, `PulpDatexEnergy::combineCoincidentSites()`, and `PulpDatexEnergy::combineCoincident()` for presentation-neutral spatial site matching and Union-Find coincident pin stacking.
+
 ### Changed
 
 - Ship the MIT license text (`LICENSE`) with the package.
