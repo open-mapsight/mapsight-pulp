@@ -139,6 +139,7 @@ The replacement keeps the permissions of the file it replaces and writes through
 Common options:
 
 - `flush`: call `fflush()` (and `fsync()` on local files) before renaming into place.
+- `onWrite`: optional callback `fn(string $destPath, File $file): void` invoked after each file has been renamed into place. `$destPath` is the path that was written (the resolved target when the destination is a symlink). It is not called when `handleLogicallyEmpty` skips an unchanged file.
 - `skipExceptions`: log write errors and continue.
 - `logSkipExceptions`: `stderr`, `stdout`, or `false`.
 
@@ -382,9 +383,55 @@ Pulp::start()
     ->run();
 ```
 
-### Pulp::serveHttp()
+### Pulp::serveHttp(array $options = [])
 
-Sends file content as an HTTP response.
+Sends the first incoming file as the HTTP response and ignores later files. Supports both in-memory strings and path-backed `File` instances (path-backed content is read into memory before it is sent).
+
+```php
+->pipe(Pulp::serveHttp([
+    'contentType' => 'application/geo+json; charset=utf-8',
+    'cacheControl' => 'public, max-age=60',
+    'etag' => true,
+    'headers' => ['X-Source' => 'pulp'],
+]))
+```
+
+Options:
+
+- `contentType`: `Content-Type` header string (default: not sent).
+- `cacheControl`: `Cache-Control` header string (default: not sent).
+- `disposition`: `inline` (default), `attachment`, or `false` / `null` to omit `Content-Disposition`.
+- `etag`: `true` to compute a SHA-256 ETag and reply `304 Not Modified` when `If-None-Match` matches (strong or weak `W/`, or `*`) (default `false`).
+- `headers`: associative array of extra response headers.
+- `exit`: set to `false` to return after sending the response instead of terminating the PHP process (default `true`, as before). The file is not passed downstream.
+
+### Pulp::purgeWebhook($endpointUrl, $urlsForFile, array $options = [])
+
+Sends a JSON `POST` request (`{"urls": [...]}`) to an external cache-invalidation webhook after files pass through (typically right after `Pulp::dest()`). Files always pass downstream unchanged and webhook errors are fail-open by default so an unreachable CDN or reverse proxy never fails the pipeline.
+
+`$urlsForFile` returns the list of URLs to purge for a file. Return an empty array to skip the file, or `null` to send an empty `{}` body (purge everything).
+
+```php
+->pipe(Pulp::dest(__DIR__ . '/public/feeds'))
+->pipe(Pulp::purgeWebhook(
+    'https://cdn.example.com/purge',
+    static fn(File $file): array => ['https://example.com/feeds/' . $file->fileName],
+    [
+        'batch' => true,
+        'headers' => ['Authorization' => 'Bearer ' . $token],
+    ],
+))
+```
+
+Options:
+
+- `batch`: collect mapped URLs and send one deduplicated request on stream end (`false` sends one request per file).
+- `headers`: extra HTTP request headers (e.g. `Authorization`).
+- `timeout`: request timeout in seconds (default `2.0`).
+- `connectTimeout`: connect timeout in seconds (default `0.5`).
+- `failOpen`: log transport errors and non-2xx responses instead of throwing (default `true`).
+- `logErrors`: where fail-open errors are logged: `stderr` (default), `stdout`, or `false`.
+- `client`: injectable Guzzle `ClientInterface`, for example in tests.
 
 ## Common Patterns
 

@@ -149,6 +149,11 @@ class DestHandler extends AbstractHandler
                 @unlink($tmpPath);
             }
         }
+
+        $onWrite = $this->cp->options['onWrite'] ?? null;
+        if (is_callable($onWrite)) {
+            $onWrite($dest, $file);
+        }
     }
 
     /**
