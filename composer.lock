@@ -2177,7 +2177,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-concert",
-                "reference": "94c4a744fc2568de452183b1e59ba8c20f77b7d2"
+                "reference": "a97c85175e39fb7918406bf8608e106f3b1e74a1"
             },
             "require": {
                 "ext-dom": "*",
@@ -2195,6 +2195,10 @@
                 "mapsight/pulp-xml": "*",
                 "phpunit/phpunit": "^11.0",
                 "roave/security-advisories": "dev-latest"
+            },
+            "suggest": {
+                "ext-soap": "Required when using PulpConcert::srcOcpi2() in direct SOAP mode or Ocpi2SoapRelay with its default SOAP caller.",
+                "mapsight/pulp-soap": "Required when using PulpConcert::srcOcpi2() in direct SOAP mode."
             },
             "type": "library",
             "autoload": {
