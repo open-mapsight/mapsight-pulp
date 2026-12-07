@@ -7,6 +7,7 @@ All notable changes to `mapsight/pulp-zip` are documented here.
 ### Changed
 
 - Ship the MIT license text (`LICENSE`) with the package.
+- Require PHP 8.3 or later.
 
 ## 1.0.1 - 2026-06-26
 

@@ -22,7 +22,7 @@
         "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-search-index"
     },
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "ext-intl": "*",
         "ext-mbstring": "*",
         "ext-pdo": "*",

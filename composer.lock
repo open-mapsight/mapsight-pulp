@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "22599ae92c6d2122bb83377c9da5621d",
+    "content-hash": "306f0f019709157a52360e7290f46b3d",
     "packages": [
         {
             "name": "guzzlehttp/guzzle",
@@ -343,12 +343,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/geojson-reproject",
-                "reference": "cb9d3b85787f9149aa6b3fd71b9d42c8f3ed3d63"
+                "reference": "a88f16fa7141977a3e48cffd5b3917bd5ffedf39"
             },
             "require": {
-                "php": "^8.2",
+                "php": "^8.3",
                 "proj4php/proj4php": "^2.0.9",
-                "symfony/polyfill-php83": "^1.37",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
             },
@@ -401,13 +400,12 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp",
-                "reference": "da3b4c53c225bae1f7b9b157f937fe7dae4242d0"
+                "reference": "5f0c32205d97bc11684dc4803a7395169a55f0c6"
             },
             "require": {
                 "ext-mbstring": "*",
                 "guzzlehttp/guzzle": "^7.8",
-                "php": "^8.2",
-                "symfony/polyfill-php83": "^1.37",
+                "php": "^8.3",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
             },
@@ -473,11 +471,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-cache",
-                "reference": "b863e5bb348cd0494bbfca1ceb1d8bad9b7d0a4d"
+                "reference": "d9d48669ea1106fe739563d8ec526fa7620c78c6"
             },
             "require": {
                 "mapsight/pulp": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "type": "library",
             "autoload": {
@@ -531,16 +529,15 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-concert",
-                "reference": "c812d4e9b6025a4633a74e54404348eef9e23b79"
+                "reference": "94c4a744fc2568de452183b1e59ba8c20f77b7d2"
             },
             "require": {
                 "ext-dom": "*",
                 "ext-json": "*",
                 "ext-simplexml": "*",
                 "mapsight/pulp": "*",
-                "php": "^8.2",
+                "php": "^8.3",
                 "proj4php/proj4php": "^2.0",
-                "symfony/polyfill-php83": "^1.37",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
             },
@@ -615,13 +612,13 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-datex-energy",
-                "reference": "70ca5fb1f3bfb554797975d87ca617836648fac2"
+                "reference": "7fee2feb95507473694441a7de91fe6f8bd76431"
             },
             "require": {
                 "ext-json": "*",
                 "mapsight/pulp": "*",
                 "mapsight/pulp-mobilithek": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "type": "library",
             "autoload": {
@@ -674,7 +671,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-datex-fuel",
-                "reference": "7a7c7a40f58155f5b81770df5a73fad9124263ff"
+                "reference": "55fe09de08f317c5bd5d0be9cddbbc9c274ab730"
             },
             "require": {
                 "ext-curl": "*",
@@ -682,7 +679,7 @@
                 "ext-simplexml": "*",
                 "mapsight/pulp": "*",
                 "mapsight/pulp-mobilithek": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "suggest": {
                 "mapsight/pulp-cache": "Cache Mobilithek subscription responses",
@@ -740,14 +737,14 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-datex-roadworks",
-                "reference": "e19fa3ca50a92cdef18946852ed93a7531e2c40e"
+                "reference": "ba5b547fd88645e8a46a82cd63b10fab9e8bc1cf"
             },
             "require": {
                 "ext-libxml": "*",
                 "ext-simplexml": "*",
                 "mapsight/pulp": "*",
                 "mapsight/pulp-mobilithek": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "suggest": {
                 "mapsight/pulp-cache": "Cache Mobilithek subscription responses",
@@ -804,15 +801,14 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-geocsv",
-                "reference": "d440232e167f9eb8aeb9f3afe200efd222110c00"
+                "reference": "30282ad32d546e82d51500b269d01fe2a90b5211"
             },
             "require": {
                 "ext-json": "*",
                 "mapsight/geojson-reproject": "*",
                 "mapsight/pulp": "*",
                 "phayes/geophp": "^1",
-                "php": "^8.2",
-                "symfony/polyfill-php83": "^1.37",
+                "php": "^8.3",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
             },
@@ -878,7 +874,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-geojson",
-                "reference": "2b17344f332598be6ed071b97bc36a12ca7d7076"
+                "reference": "d72fb0dcc377fd065e28b8dfa2d90153fb8af5ff"
             },
             "require": {
                 "ext-json": "*",
@@ -887,9 +883,8 @@
                 "mapsight/pulp": "*",
                 "mapsight/pulp-json": "*",
                 "phayes/geophp": "^1",
-                "php": "^8.2",
+                "php": "^8.3",
                 "stepandalecky/kml-parser": "^0.2.2",
-                "symfony/polyfill-php83": "^1.37",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
             },
@@ -959,11 +954,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-gtfs",
-                "reference": "094bf7aa8cd35b682f6278b95c03a539937c8757"
+                "reference": "f34d630e83b2083917e507de445e0cbf3804aa5c"
             },
             "require": {
                 "mapsight/pulp": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "type": "library",
             "autoload": {
@@ -1014,14 +1009,13 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-json",
-                "reference": "b9147017293019819d323bdb33bb511c37af36fb"
+                "reference": "e84b0ef9bdefe1f380805fd8edd61a73d36192b7"
             },
             "require": {
                 "ext-json": "*",
                 "ext-mbstring": "*",
                 "mapsight/pulp": "*",
-                "php": "^8.2",
-                "symfony/polyfill-php83": "^1.37",
+                "php": "^8.3",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
             },
@@ -1086,12 +1080,12 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-mobilithek",
-                "reference": "98851db78cfb9350b7b102121615da096f949ecb"
+                "reference": "277c20850d4f1895f32d7c16e3ad2e09d8354939"
             },
             "require": {
                 "ext-curl": "*",
                 "mapsight/pulp": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "suggest": {
                 "mapsight/pulp-cache": "Cache Mobilithek subscription responses"
@@ -1148,14 +1142,14 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-ogc",
-                "reference": "67b1fe9a7dd70b3e37077d280890bf94011ade3d"
+                "reference": "3a6e368f237a73511bfac29cea0eca0533be1aba"
             },
             "require": {
                 "ext-dom": "*",
                 "ext-mbstring": "*",
                 "guzzlehttp/guzzle": "^7.8",
                 "mapsight/pulp": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "type": "library",
             "autoload": {
@@ -1211,12 +1205,12 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-pdo",
-                "reference": "1a2a3d2d713e10a0c7d743edda0ae7790eb23b50"
+                "reference": "fb36d1696524fce1fd748dd3cfd0e98576e2d117"
             },
             "require": {
                 "ext-pdo": "*",
                 "mapsight/pulp": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "type": "library",
             "autoload": {
@@ -1271,7 +1265,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-search-index",
-                "reference": "3d48f3b3c5a277dd9d43995cf74b1c8468e176fe"
+                "reference": "4e78fcb3ad8e142a7156b55361d38e37d0bef559"
             },
             "require": {
                 "ext-intl": "*",
@@ -1279,7 +1273,7 @@
                 "ext-pdo": "*",
                 "mapsight/pulp": "*",
                 "mapsight/pulp-pdo": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "type": "library",
             "autoload": {
@@ -1334,13 +1328,12 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-soap",
-                "reference": "371b504ddd8a9838a7a8295030230942150bdbbc"
+                "reference": "4fb233fd938172a04b94042e9943f95651d27996"
             },
             "require": {
                 "ext-soap": "*",
                 "mapsight/pulp": "*",
-                "php": "^8.2",
-                "symfony/polyfill-php83": "^1.37",
+                "php": "^8.3",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
             },
@@ -1395,12 +1388,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-tic",
-                "reference": "3d72279144cdf78ce5b57fb7ad9208d70ae30dda"
+                "reference": "7f00bda4b57960b7cda92a047545e7b4384d8350"
             },
             "require": {
                 "mapsight/pulp": "*",
-                "php": "^8.2",
-                "symfony/polyfill-php83": "^1.37",
+                "php": "^8.3",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
             },
@@ -1471,14 +1463,13 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-xml",
-                "reference": "e9bd4e7c2168bc7e2c69b904cc9da9b27219afc8"
+                "reference": "a42d42352d96a98842bf207545045217a8d9abde"
             },
             "require": {
                 "ext-libxml": "*",
                 "ext-simplexml": "*",
                 "mapsight/pulp": "*",
-                "php": "^8.2",
-                "symfony/polyfill-php83": "^1.37",
+                "php": "^8.3",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
             },
@@ -1536,12 +1527,12 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-zip",
-                "reference": "6b782b93297d3ca7ab7fc4da2ddbf83e2ddad1d9"
+                "reference": "e0f1856e87d4dcfc924e451a06e8140222c632a2"
             },
             "require": {
                 "ext-zip": "*",
                 "mapsight/pulp": "*",
-                "php": "^8.2"
+                "php": "^8.3"
             },
             "type": "library",
             "autoload": {
@@ -2129,86 +2120,6 @@
             ],
             "support": {
                 "source": "https://github.com/symfony/polyfill-php80/tree/v1.43.0"
-            },
-            "funding": [
-                {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
-                },
-                {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
-                },
-                {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
-                }
-            ],
-            "time": "2026-09-25T15:50:05+00:00"
-        },
-        {
-            "name": "symfony/polyfill-php83",
-            "version": "v1.43.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/symfony/polyfill-php83.git",
-                "reference": "80ccff923a8d61f73ebe9da0aa94e25232f004ce"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/symfony/polyfill-php83/zipball/80ccff923a8d61f73ebe9da0aa94e25232f004ce",
-                "reference": "80ccff923a8d61f73ebe9da0aa94e25232f004ce",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=7.2"
-            },
-            "type": "library",
-            "extra": {
-                "thanks": {
-                    "url": "https://github.com/symfony/polyfill",
-                    "name": "symfony/polyfill"
-                }
-            },
-            "autoload": {
-                "files": [
-                    "bootstrap.php"
-                ],
-                "psr-4": {
-                    "Symfony\\Polyfill\\Php83\\": ""
-                },
-                "classmap": [
-                    "Resources/stubs"
-                ]
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Nicolas Grekas",
-                    "email": "p@tchwork.com"
-                },
-                {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
-                }
-            ],
-            "description": "Symfony polyfill backporting some PHP 8.3+ features to lower PHP versions",
-            "homepage": "https://symfony.com",
-            "keywords": [
-                "compatibility",
-                "polyfill",
-                "portable",
-                "shim"
-            ],
-            "support": {
-                "source": "https://github.com/symfony/polyfill-php83/tree/v1.43.0"
             },
             "funding": [
                 {
@@ -6796,11 +6707,11 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.2"
+        "php": "^8.3"
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.2.0"
+        "php": "8.3.0"
     },
     "plugin-api-version": "2.9.0"
 }
