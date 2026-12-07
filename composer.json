@@ -39,6 +39,7 @@
         "mapsight/pulp-datex-energy": "@dev",
         "mapsight/pulp-datex-fuel": "@dev",
         "mapsight/pulp-datex-roadworks": "@dev",
+        "mapsight/pulp-gbfs": "@dev",
         "mapsight/pulp-mobilithek": "@dev",
         "mapsight/pulp-ogc": "@dev",
         "mapsight/pulp-pdo": "@dev",

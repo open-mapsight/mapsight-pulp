@@ -50,6 +50,7 @@ jobs:
           - pulp-datex-energy
           - pulp-datex-fuel
           - pulp-datex-roadworks
+          - pulp-gbfs
           - pulp-mobilithek
           - pulp-ogc
           - pulp-pdo
