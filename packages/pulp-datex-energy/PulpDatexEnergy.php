@@ -6,6 +6,8 @@ namespace OpenMapsight;
 
 use OpenMapsight\pulp\SrcHttpHandler;
 use OpenMapsight\pulpdatexenergy\AccumulateStatusHandler;
+use OpenMapsight\pulpdatexenergy\CombineCoincidentHandler;
+use OpenMapsight\pulpdatexenergy\DatexEnergySiteMerger;
 use OpenMapsight\pulpdatexenergy\DatexEnergySitesBuilder;
 use OpenMapsight\pulpdatexenergy\DatexEnergyStatus;
 use OpenMapsight\pulpdatexenergy\GeoJsonHandler;
@@ -153,6 +155,50 @@ class PulpDatexEnergy
     public static function applyPacketToCache(array $cache, array $points, string $packetType, string $lastModified): array
     {
         return DatexEnergyStatus::applyPacketToCache($cache, $points, $packetType, $lastModified);
+    }
+
+    /**
+     * Merge local and remote charging site features by spatial proximity within `$meters`.
+     *
+     * @param list<array<string, mixed>> $localFeatures
+     * @param list<array<string, mixed>> $remoteFeatures
+     * @param ?callable(array<string, mixed>, array<string, mixed>, float): array<string, mixed> $onMatch
+     * @return list<array<string, mixed>>
+     */
+    public static function mergeLocalSites(
+        array $localFeatures,
+        array $remoteFeatures,
+        float $meters = DatexEnergySiteMerger::DEFAULT_MATCH_METERS,
+        ?callable $onMatch = null,
+    ): array {
+        return DatexEnergySiteMerger::mergeLocalAndRemote($localFeatures, $remoteFeatures, $meters, $onMatch);
+    }
+
+    /**
+     * Collapse coincident charging site features within `$meters` into single features.
+     *
+     * @param list<array<string, mixed>> $features
+     * @param ?callable(list<array<string, mixed>>): array<string, mixed> $combiner
+     * @return list<array<string, mixed>>
+     */
+    public static function combineCoincidentSites(
+        array $features,
+        float $meters = DatexEnergySiteMerger::DEFAULT_COMBINE_METERS,
+        ?callable $combiner = null,
+    ): array {
+        return DatexEnergySiteMerger::combineCoincident($features, $meters, $combiner);
+    }
+
+    /**
+     * Transform handler that collapses coincident point features in incoming GeoJSON FeatureCollections.
+     *
+     * @param ?callable(list<array<string, mixed>>): array<string, mixed> $combiner
+     */
+    public static function combineCoincident(
+        float $meters = DatexEnergySiteMerger::DEFAULT_COMBINE_METERS,
+        ?callable $combiner = null,
+    ): CombineCoincidentHandler {
+        return new CombineCoincidentHandler($meters, $combiner);
     }
 
     /**

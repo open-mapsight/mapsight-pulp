@@ -4,6 +4,10 @@ All notable changes to `mapsight/pulp-mobilithek` are documented here.
 
 ## Unreleased
 
+### Added
+
+- `PulpMobilithek::proxyFromEnv()` / `MobilithekRequest::proxyFromEnv()` and `envProxy => true` option on `guzzleOptions()` to inherit HTTP proxies from environment variables.
+
 ### Changed
 
 - Ship the MIT license text (`LICENSE`) with the package.

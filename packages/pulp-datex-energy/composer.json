@@ -25,6 +25,9 @@
         "mapsight/pulp": "*",
         "mapsight/pulp-mobilithek": "*"
     },
+    "suggest": {
+        "mapsight/pulp-json": "Decode GeoJSON files before combineCoincident()"
+    },
     "autoload": {
         "classmap": [
             "PulpDatexEnergy.php"
