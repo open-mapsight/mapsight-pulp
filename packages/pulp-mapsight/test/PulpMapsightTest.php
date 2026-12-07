@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use OpenMapsight\Pulp;
 use OpenMapsight\pulp\File;
+use OpenMapsight\PulpJSON;
 use OpenMapsight\PulpMapsight;
 use OpenMapsight\pulpmapsight\FeatureSources;
 use PHPUnit\Framework\TestCase;
@@ -118,6 +119,7 @@ class PulpMapsightTest extends TestCase
             ->pipe(Pulp::src([
                 self::page('project.json', json_encode($project, JSON_THROW_ON_ERROR)),
             ]))
+            ->pipe(PulpJSON::decodeJSON())
             ->pipe(PulpMapsight::projectFeatureSources('https://www.example.org/', [
                 'urlBases' => ['feeds' => '/feeds'],
                 'localPaths' => ['/feeds' => '/var/data/feeds'],
@@ -220,6 +222,17 @@ class PulpMapsightTest extends TestCase
         Pulp::start()
             ->pipe(Pulp::src(self::page('project.json', [])))
             ->pipe(PulpMapsight::projectFeatureSources('/relative'))
+            ->run();
+    }
+
+    public function testProjectFeatureSourcesRequiresDecodedJson(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('PulpJSON::decodeJSON()');
+
+        Pulp::start()
+            ->pipe(Pulp::src(self::page('project.json', '{"featureSources": {}}')))
+            ->pipe(PulpMapsight::projectFeatureSources('https://www.example.org'))
             ->run();
     }
 }

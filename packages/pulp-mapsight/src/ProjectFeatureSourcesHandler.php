@@ -28,9 +28,11 @@ class ProjectFeatureSourcesHandler extends AbstractHandler
 
         $options = is_array($this->cp->options) ? $this->cp->options : [];
         $data = $file->content;
-        if (is_string($data)) {
-            $decoded = json_decode($data, true);
-            $data = is_array($decoded) ? $decoded : null;
+        if (!is_array($data)) {
+            throw new RuntimeException(
+                'projectFeatureSources() expects decoded JSON in "' . $file->fileName
+                . '". Decode it with PulpJSON::decodeJSON() first.'
+            );
         }
 
         $projects = [];

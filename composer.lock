@@ -2875,12 +2875,15 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-mapsight",
-                "reference": "f5520000ca123b5510f2076a1fadce6ccb73b74e"
+                "reference": "462ba1b9f82c21a00f38643d3cd29be4ab2a0edb"
             },
             "require": {
                 "ext-json": "*",
                 "mapsight/pulp": "*",
                 "php": "^8.3"
+            },
+            "suggest": {
+                "mapsight/pulp-json": "Decode project JSON files before projectFeatureSources()"
             },
             "type": "library",
             "autoload": {

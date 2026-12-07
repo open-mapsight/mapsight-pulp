@@ -49,11 +49,12 @@ Options:
 
 ## Read Feature Sources From Project Definitions
 
-`projectFeatureSources()` parses Mapsight project JSON documents (either raw JSON strings or decoded arrays).
+`projectFeatureSources()` reads decoded Mapsight project JSON documents, so pipe `PulpJSON::decodeJSON()` before it.
 
 ```php
 Pulp::start()
     ->pipe(Pulp::srcFile(__DIR__ . '/project.json'))
+    ->pipe(PulpJSON::decodeJSON())
     ->pipe(PulpMapsight::projectFeatureSources('https://www.example.org', [
         'urlBases' => ['feeds' => '/feeds'],
         'localPaths' => ['/feeds' => __DIR__ . '/public/feeds'],

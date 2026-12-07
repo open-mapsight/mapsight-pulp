@@ -26,6 +26,9 @@
         "ext-json": "*",
         "mapsight/pulp": "*"
     },
+    "suggest": {
+        "mapsight/pulp-json": "Decode project JSON files before projectFeatureSources()"
+    },
     "autoload": {
         "classmap": [
             "PulpMapsight.php"
