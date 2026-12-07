@@ -2520,7 +2520,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-geocsv",
-                "reference": "30282ad32d546e82d51500b269d01fe2a90b5211"
+                "reference": "0b6a2b82a153b2f11504b19ef94c82e74e295892"
             },
             "require": {
                 "ext-json": "*",
@@ -2530,6 +2530,9 @@
                 "php": "^8.3",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
+            },
+            "conflict": {
+                "mapsight/pulp": "<1.5"
             },
             "require-dev": {
                 "phpunit/phpunit": "^11.0",
@@ -2593,7 +2596,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-geojson",
-                "reference": "89e16fc0d057b647c69a57596b258e7c0c727a5e"
+                "reference": "2ae87891f3a048298274072b5cbc5d81757061d4"
             },
             "require": {
                 "ext-json": "*",
@@ -2607,6 +2610,9 @@
                 "stepandalecky/kml-parser": "^0.2.2",
                 "symfony/polyfill-php84": "^1.37",
                 "symfony/polyfill-php85": "^1.37"
+            },
+            "conflict": {
+                "mapsight/pulp": "<1.5"
             },
             "require-dev": {
                 "phpunit/phpunit": "^11.0",

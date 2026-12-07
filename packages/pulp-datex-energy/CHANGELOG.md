@@ -2,7 +2,7 @@
 
 All notable changes to `mapsight/pulp-datex-energy` are documented here.
 
-## Unreleased
+## 1.2.0 - 2026-12-07
 
 ### Added
 

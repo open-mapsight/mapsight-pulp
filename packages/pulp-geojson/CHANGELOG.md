@@ -2,7 +2,7 @@
 
 All notable changes to `mapsight/pulp-geojson` are documented here.
 
-## Unreleased
+## 1.1.0 - 2026-12-07
 
 ### Added
 
@@ -21,6 +21,7 @@ All notable changes to `mapsight/pulp-geojson` are documented here.
 
 ### Changed
 
+- Conflict with `mapsight/pulp` before 1.5: the streaming handlers use the path-backed `File` API added there.
 - Ship the MIT license text (`LICENSE`) with the package.
 - Require PHP 8.3 or later and drop the `symfony/polyfill-php83` dependency.
 - `PulpGeoJSON::toRss()` writes feeds with `XMLWriter`, so titles, links, guids and descriptions are escaped. Item and channel dates default to the collection's `buildTimestamp` instead of the current time. Without arguments it uses the new `ToRssHandler::defaultItem()`; the string-returning `defaultFeatureToItemMapper()` and `defaultChannelMapper()` still work when passed explicitly and are deprecated.

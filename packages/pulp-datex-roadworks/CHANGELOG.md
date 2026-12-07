@@ -2,10 +2,7 @@
 
 All notable changes to `mapsight/pulp-datex-roadworks` are documented here.
 
-## Unreleased
-
-### Added
-
+## 1.1.0 - 2026-12-07
 
 ### Changed
 

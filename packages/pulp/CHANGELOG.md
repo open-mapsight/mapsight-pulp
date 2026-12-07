@@ -2,7 +2,7 @@
 
 All notable changes to `mapsight/pulp` are documented here.
 
-## Unreleased
+## 1.6.0 - 2026-12-07
 
 ### Added
 
