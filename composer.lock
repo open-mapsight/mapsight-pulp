@@ -2529,7 +2529,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-geojson",
-                "reference": "d72fb0dcc377fd065e28b8dfa2d90153fb8af5ff"
+                "reference": "89e16fc0d057b647c69a57596b258e7c0c727a5e"
             },
             "require": {
                 "ext-json": "*",
@@ -2537,6 +2537,7 @@
                 "mapsight/geojson-reproject": "*",
                 "mapsight/pulp": "*",
                 "mapsight/pulp-json": "*",
+                "mjaschen/phpgeo": "^6.0",
                 "phayes/geophp": "^1",
                 "php": "^8.3",
                 "stepandalecky/kml-parser": "^0.2.2",
@@ -3441,6 +3442,90 @@
                 "symlink": true,
                 "relative": true
             }
+        },
+        {
+            "name": "mjaschen/phpgeo",
+            "version": "6.0.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/mjaschen/phpgeo.git",
+                "reference": "2ad586fdcecc33ab879268fc691f1802d8c1cb05"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/mjaschen/phpgeo/zipball/2ad586fdcecc33ab879268fc691f1802d8c1cb05",
+                "reference": "2ad586fdcecc33ab879268fc691f1802d8c1cb05",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.3.6",
+                "phpunit/phpunit": "^11.5.58",
+                "squizlabs/php_codesniffer": "^4.0.4"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Location\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Marcus Jaschen",
+                    "email": "mjaschen@gmail.com",
+                    "homepage": "https://www.marcusjaschen.de/"
+                }
+            ],
+            "description": "Simple Yet Powerful Geo Library",
+            "homepage": "https://phpgeo.marcusjaschen.de/",
+            "keywords": [
+                "Polygon",
+                "area",
+                "bearing",
+                "bounds",
+                "calculation",
+                "coordinate",
+                "distance",
+                "earth",
+                "ellipsoid",
+                "geo",
+                "geofence",
+                "gis",
+                "gps",
+                "haversine",
+                "length",
+                "perpendicular",
+                "point",
+                "polyline",
+                "projection",
+                "simplify",
+                "track",
+                "vincenty"
+            ],
+            "support": {
+                "docs": "https://phpgeo.marcusjaschen.de/Installation.html",
+                "email": "mjaschen@gmail.com",
+                "issues": "https://github.com/mjaschen/phpgeo/issues",
+                "source": "https://github.com/mjaschen/phpgeo/tree/6.0.5"
+            },
+            "funding": [
+                {
+                    "url": "https://www.paypal.com/paypalme/mjaschen",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/mjaschen",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-11-27T09:15:31+00:00",
+            "published-time": "2026-11-27T09:17:42+00:00"
         },
         {
             "name": "monolog/monolog",

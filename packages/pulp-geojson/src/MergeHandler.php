@@ -14,6 +14,7 @@ class MergeHandler extends AbstractHandler
 {
     private ?string $projection = null;
     private array $features = [];
+    private array $sources = [];
 
     protected function getConstructorParamDefs(): array
     {
@@ -23,6 +24,7 @@ class MergeHandler extends AbstractHandler
                 'key' => 'options',
                 'default' => [
                     'includeSourceInformation' => false,
+                    'sourceMembers' => [],
                 ],
                 'handler' => 'merge',
             ],
@@ -60,6 +62,21 @@ class MergeHandler extends AbstractHandler
         }
 
         $this->features = array_merge($this->features, $features);
+
+        $sourceMembers = $this->cp->options['sourceMembers'] ?? [];
+        if ($sourceMembers !== []) {
+            $source = [
+                'fileName' => $file->fileName,
+                'features' => count($features),
+            ];
+            $members = $file->content;
+            foreach ($sourceMembers as $member) {
+                if (array_key_exists($member, $members)) {
+                    $source[$member] = $members[$member];
+                }
+            }
+            $this->sources[] = $source;
+        }
     }
 
     public function onEnd(): void
@@ -68,6 +85,9 @@ class MergeHandler extends AbstractHandler
             'type' => 'FeatureCollection',
             'features' => $this->features,
         ];
+        if (($this->cp->options['sourceMembers'] ?? []) !== []) {
+            $data['sources'] = $this->sources;
+        }
         if ($this->projection !== null) {
             $data = GeoJsonReproject::setProjection($data, $this->projection);
         }
