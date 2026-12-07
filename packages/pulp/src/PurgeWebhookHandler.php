@@ -98,8 +98,8 @@ class PurgeWebhookHandler extends AbstractHandler
      */
     private function send(string $endpointUrl, ?array $urls, array $options): void
     {
-        $payload = $urls !== null ? ['urls' => $urls] : [];
-        $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        // A full purge is an empty JSON object, not an empty array.
+        $payload = $urls !== null ? ['urls' => $urls] : new \stdClass();
 
         $headers = array_replace(
             [
@@ -117,6 +117,8 @@ class PurgeWebhookHandler extends AbstractHandler
             : new Client();
 
         try {
+            // Encoding fails on invalid UTF-8 in a URL; that follows `failOpen` like a failed POST.
+            $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
             $response = $client->request('POST', $endpointUrl, [
                 'headers' => $headers,
                 'body' => $body,

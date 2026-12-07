@@ -6,6 +6,8 @@ namespace OpenMapsight\pulp;
 
 class ServeHttpHandler extends AbstractHandler
 {
+    private bool $served = false;
+
     /**
      * @return list<string>
      */
@@ -16,6 +18,13 @@ class ServeHttpHandler extends AbstractHandler
 
     public function onFile(File $file): void
     {
+        // One response per request: with `exit => false` later files would append
+        // to or replace the first response, so ignore them.
+        if ($this->served) {
+            return;
+        }
+        $this->served = true;
+
         $options = is_array($this->cp->options ?? null) ? $this->cp->options : [];
         $bytes = $this->readBytes($file);
 

@@ -385,7 +385,7 @@ Pulp::start()
 
 ### Pulp::serveHttp(array $options = [])
 
-Sends file content as an HTTP response. Supports both in-memory strings and path-backed `File` instances (path-backed content is read into memory before it is sent).
+Sends the first incoming file as the HTTP response and ignores later files. Supports both in-memory strings and path-backed `File` instances (path-backed content is read into memory before it is sent).
 
 ```php
 ->pipe(Pulp::serveHttp([

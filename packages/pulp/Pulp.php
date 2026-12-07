@@ -266,7 +266,7 @@ class Pulp implements Handler
     }
 
     /**
-     * Serves the first incoming file over HTTP.
+     * Serves the first incoming file over HTTP and ignores later files.
      *
      * ## Options
      * * `contentType`: value for the `Content-Type` header (default: omitted)

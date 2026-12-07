@@ -11,6 +11,7 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use OpenMapsight\Pulp;
 use OpenMapsight\pulp\File;
+use OpenMapsight\pulp\Utils;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -90,6 +91,66 @@ final class PurgeWebhookHandlerTest extends TestCase
             '{"urls":["https://example.org/shared.geojson","https://example.org/a.geojson","https://example.org/b.geojson"]}',
             (string) $history[0]['request']->getBody()
         );
+    }
+
+    public function testFullPurgeSendsAnEmptyJsonObject(): void
+    {
+        foreach ([false, true] as $batch) {
+            $history = [];
+            $stack = HandlerStack::create(new MockHandler([new Response(204)]));
+            $stack->push(Middleware::history($history));
+
+            Pulp::start()
+                ->pipe(Pulp::src(new File('a.geojson')))
+                ->pipe(Pulp::purgeWebhook(
+                    'http://ssr.internal:4123/purge',
+                    static fn(): ?array => null,
+                    ['client' => new Client(['handler' => $stack]), 'batch' => $batch]
+                ))
+                ->run();
+
+            self::assertCount(1, $history);
+            self::assertSame('{}', (string) $history[0]['request']->getBody(), $batch ? 'batch' : 'per file');
+        }
+    }
+
+    public function testUnencodableUrlsFollowFailOpen(): void
+    {
+        $invalidUtf8 = static fn(): array => ["https://example.org/\xB1.geojson"];
+        $file = new File('a.geojson');
+
+        $history = [];
+        $stack = HandlerStack::create(new MockHandler([]));
+        $stack->push(Middleware::history($history));
+        $logged = [];
+        $previous = Utils::setLogHandler(static function (string $destination, string $message) use (&$logged): void {
+            $logged[] = $message;
+        });
+        try {
+            $out = Pulp::start()
+                ->pipe(Pulp::src($file))
+                ->pipe(Pulp::purgeWebhook(
+                    'http://ssr.internal:4123/purge',
+                    $invalidUtf8,
+                    ['client' => new Client(['handler' => $stack])]
+                ))
+                ->run();
+        } finally {
+            Utils::setLogHandler($previous);
+        }
+        self::assertSame([$file], $out, 'the file is still forwarded');
+        self::assertCount(0, $history, 'nothing is posted');
+        self::assertCount(1, $logged);
+
+        $this->expectException(RuntimeException::class);
+        Pulp::start()
+            ->pipe(Pulp::src($file))
+            ->pipe(Pulp::purgeWebhook(
+                'http://ssr.internal:4123/purge',
+                $invalidUtf8,
+                ['client' => new Client(['handler' => HandlerStack::create(new MockHandler([]))]), 'failOpen' => false]
+            ))
+            ->run();
     }
 
     public function testFailOpenSwallowsErrorsWhileFailClosedThrows(): void

@@ -38,6 +38,51 @@ final class ServeHttpHandlerTest extends TestCase
         self::assertSame($file->content, $body);
     }
 
+    public function testServesOnlyTheFirstFile(): void
+    {
+        $first = new File('first.json');
+        $first->content = '{"n":1}';
+        $second = new File('second.json');
+        $second->content = '{"n":22}';
+
+        foreach ([null, '"' . hash('sha256', $first->content) . '"'] as $ifNoneMatch) {
+            $headers = [];
+            $statuses = [];
+            $body = '';
+
+            Pulp::start()
+                ->pipe(Pulp::src([$first, $second]))
+                ->pipe(Pulp::serveHttp([
+                    'exit' => false,
+                    'etag' => $ifNoneMatch !== null,
+                    'requestHeaders' => $ifNoneMatch !== null ? ['If-None-Match' => $ifNoneMatch] : [],
+                    'emitHeader' => static function (string $h) use (&$headers): void {
+                        $headers[] = $h;
+                    },
+                    'emitStatus' => static function (int $code) use (&$statuses): void {
+                        $statuses[] = $code;
+                    },
+                    'emitBody' => static function (string $b) use (&$body): void {
+                        $body .= $b;
+                    },
+                ]))
+                ->run();
+
+            if ($ifNoneMatch === null) {
+                self::assertSame([
+                    'Content-Disposition: inline; filename="first.json"',
+                    'Content-Length: ' . strlen($first->content),
+                ], $headers);
+                self::assertSame($first->content, $body);
+                self::assertSame([], $statuses);
+            } else {
+                self::assertSame([304], $statuses, 'the second file is not served after a 304');
+                self::assertSame('', $body);
+                self::assertCount(2, $headers, 'Content-Disposition and ETag of the first file only');
+            }
+        }
+    }
+
     public function testContentTypeCacheControlEtagAndExtraHeaders(): void
     {
         $headers = [];
