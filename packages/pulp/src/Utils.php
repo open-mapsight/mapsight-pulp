@@ -9,12 +9,32 @@ use Throwable;
 
 class Utils
 {
+    /** @var (callable(string, string): void)|null */
+    private static $logHandler = null;
+
+    /**
+     * Route `log()` messages to `$handler` instead of STDOUT/STDERR, for example to a PSR-3
+     * logger or a job runner that keeps a run's output. The handler gets the destination
+     * (`"stdout"` or `"stderr"`) and the formatted message. `null` restores the default.
+     *
+     * @param (callable(string, string): void)|null $handler
+     *
+     * @return (callable(string, string): void)|null The previous handler, to restore it later.
+     */
+    public static function setLogHandler(?callable $handler): ?callable
+    {
+        $previous = self::$logHandler;
+        self::$logHandler = $handler;
+
+        return $previous;
+    }
+
     /**
      * Create `$directory` (and parents) if needed, then return the path.
      *
      * @throws RuntimeException
      */
-    public static function ensureDirectory(string $directory, int $permissions = 0775): string
+    public static function ensureDirectory(string $directory, int $permissions = 0o775): string
     {
         if ($directory === '') {
             throw new RuntimeException('Directory must not be empty');
@@ -86,12 +106,16 @@ class Utils
             throw new RuntimeException('Unsupported `$msg` type, expected: `string` or `\Throwable`');
         }
 
-        if ($to === 'stderr') {
-            fwrite(STDERR, $msgStr);
-        } elseif ($to === 'stdout') {
-            fwrite(STDOUT, $msgStr);
-        } else {
+        if ($to !== 'stderr' && $to !== 'stdout') {
             throw new RuntimeException('Unsupported logging destination "' . $to . '"');
         }
+
+        if (self::$logHandler !== null) {
+            (self::$logHandler)($to, $msgStr);
+
+            return;
+        }
+
+        fwrite($to === 'stderr' ? STDERR : STDOUT, $msgStr);
     }
 }
