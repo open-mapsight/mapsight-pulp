@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0562d41ad5468ab913425d568c67c285",
+    "content-hash": "6225257fd4a5dd640cf4085e02a90dba",
     "packages": [
         {
             "name": "brick/math",
@@ -3003,6 +3003,74 @@
             "support": {
                 "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
                 "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-mobilithek"
+            },
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "mapsight/pulp-monitor",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/pulp-monitor",
+                "reference": "27adf9a90a87e0c69ac05fcb909687dfcce9bac2"
+            },
+            "require": {
+                "ext-json": "*",
+                "ext-mbstring": "*",
+                "mapsight/pulp-jobs": "*",
+                "mapsight/pulp-json": "*",
+                "php": "^8.3",
+                "psr/log": "^2.0 || ^3.0",
+                "symfony/console": "^6.4 || ^7.0 || ^8.0"
+            },
+            "conflict": {
+                "mapsight/pulp-jobs": "<1.0"
+            },
+            "bin": [
+                "bin/pulp-monitor"
+            ],
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "OpenMapsight\\pulpmonitor\\": "src"
+                }
+            },
+            "archive": {
+                "exclude": [
+                    "*",
+                    ".*",
+                    "!/src/*",
+                    "!/bin/*",
+                    "!/README.md",
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Paul Golmann",
+                    "email": "mail@pje-web.de",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Freshness and feature-count checks for the files Pulp jobs publish, with a sample history, outage and recovery alerts, and a public status page.",
+            "homepage": "https://github.com/open-mapsight/mapsight-pulp",
+            "keywords": [
+                "geojson",
+                "mapsight",
+                "monitoring",
+                "pulp",
+                "status-page"
+            ],
+            "support": {
+                "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
+                "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-monitor"
             },
             "transport-options": {
                 "symlink": true,
@@ -12420,6 +12488,7 @@
         "mapsight/pulp-json": 20,
         "mapsight/pulp-laravel": 20,
         "mapsight/pulp-mobilithek": 20,
+        "mapsight/pulp-monitor": 20,
         "mapsight/pulp-ogc": 20,
         "mapsight/pulp-pdo": 20,
         "mapsight/pulp-search-index": 20,

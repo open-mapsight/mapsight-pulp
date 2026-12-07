@@ -1,0 +1,56 @@
+{
+    "name": "mapsight/pulp-monitor",
+    "description": "Freshness and feature-count checks for the files Pulp jobs publish, with a sample history, outage and recovery alerts, and a public status page.",
+    "type": "library",
+    "keywords": [
+        "mapsight",
+        "pulp",
+        "monitoring",
+        "status-page",
+        "geojson"
+    ],
+    "homepage": "https://github.com/open-mapsight/mapsight-pulp",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Paul Golmann",
+            "email": "mail@pje-web.de",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
+        "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-monitor"
+    },
+    "require": {
+        "php": "^8.3",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "mapsight/pulp-jobs": "*",
+        "mapsight/pulp-json": "*",
+        "psr/log": "^2.0 || ^3.0",
+        "symfony/console": "^6.4 || ^7.0 || ^8.0"
+    },
+    "conflict": {
+        "mapsight/pulp-jobs": "<1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "OpenMapsight\\pulpmonitor\\": "src"
+        }
+    },
+    "bin": [
+        "bin/pulp-monitor"
+    ],
+    "archive": {
+        "exclude": [
+            "*",
+            ".*",
+            "!/src/*",
+            "!/bin/*",
+            "!/README.md",
+            "!/CHANGELOG.md",
+            "!/LICENSE"
+        ]
+    }
+}

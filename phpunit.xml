@@ -60,6 +60,9 @@
         <testsuite name="pulp-jobs">
             <directory>packages/pulp-jobs/test</directory>
         </testsuite>
+        <testsuite name="pulp-monitor">
+            <directory>packages/pulp-monitor/test</directory>
+        </testsuite>
         <testsuite name="pulp-laravel">
             <directory>packages/pulp-laravel/test</directory>
         </testsuite>

@@ -52,6 +52,7 @@ jobs:
           - pulp-datex-roadworks
           - pulp-gbfs
           - pulp-mobilithek
+          - pulp-monitor
           - pulp-ogc
           - pulp-pdo
           - pulp-search-index
