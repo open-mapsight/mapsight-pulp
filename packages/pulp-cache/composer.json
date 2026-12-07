@@ -39,7 +39,8 @@
             "!/src/*",
             "!/PulpCache.php",
             "!/README.md",
-            "!/CHANGELOG.md"
+            "!/CHANGELOG.md",
+            "!/LICENSE"
         ]
     }
 }

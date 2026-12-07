@@ -4,6 +4,10 @@ All notable changes to `mapsight/pulp-gtfs` are documented here.
 
 ## Unreleased
 
+### Changed
+
+- Ship the MIT license text (`LICENSE`) with the package.
+
 ## 1.2.0 - 2026-12-06
 
 ### Added

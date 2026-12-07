@@ -84,5 +84,8 @@
         <testsuite name="pulp-zip">
             <directory>packages/pulp-zip/test</directory>
         </testsuite>
+        <testsuite name="monorepo">
+            <directory>test</directory>
+        </testsuite>
     </testsuites>
 </phpunit>

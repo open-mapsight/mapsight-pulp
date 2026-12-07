@@ -36,7 +36,8 @@
             "!/src/*",
             "!/PulpZip.php",
             "!/README.md",
-            "!/CHANGELOG.md"
+            "!/CHANGELOG.md",
+            "!/LICENSE"
         ]
     }
 }

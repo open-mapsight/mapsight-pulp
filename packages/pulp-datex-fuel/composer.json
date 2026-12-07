@@ -47,7 +47,8 @@
             "!/src/*",
             "!/PulpDatexFuel.php",
             "!/README.md",
-            "!/CHANGELOG.md"
+            "!/CHANGELOG.md",
+            "!/LICENSE"
         ]
     }
 }

@@ -68,7 +68,8 @@
             "*",
             ".*",
             "!/src/*",
-            "!/composer.json"
+            "!/composer.json",
+            "!/LICENSE"
         ]
     }
 }

@@ -40,7 +40,8 @@
             "!/src/*",
             "!/PulpDatexEnergy.php",
             "!/README.md",
-            "!/CHANGELOG.md"
+            "!/CHANGELOG.md",
+            "!/LICENSE"
         ]
     }
 }

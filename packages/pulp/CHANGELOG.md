@@ -13,6 +13,7 @@ All notable changes to `mapsight/pulp` are documented here.
 ### Changed
 
 - Write files atomically in `Pulp::dest()` via a unique temporary file in the destination directory followed by `rename()`, cleaning up temporary files on failure and streaming path-backed `File` instances in chunks. When `flush => true` is set, local files are also `fsync()`ed before renaming. Temporary files are created owner-only and get the replaced file's permissions (or the umask default) just before the rename; a symlinked target is written through. Because each write creates a new file, the process needs write access to the destination directory, and the replaced file's owner and hard links are not kept.
+- Ship the MIT license text (`LICENSE`) with the package.
 
 ## 1.4.0 - 2026-11-20
 

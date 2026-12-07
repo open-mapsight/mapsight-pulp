@@ -4,6 +4,10 @@ All notable changes to `mapsight/pulp-zip` are documented here.
 
 ## Unreleased
 
+### Changed
+
+- Ship the MIT license text (`LICENSE`) with the package.
+
 ## 1.0.1 - 2026-06-26
 
 ### Changed

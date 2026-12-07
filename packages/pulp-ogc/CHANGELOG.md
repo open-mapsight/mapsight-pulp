@@ -4,6 +4,10 @@ All notable changes to `mapsight/pulp-ogc` are documented here.
 
 ## Unreleased
 
+### Changed
+
+- Ship the MIT license text (`LICENSE`) with the package.
+
 ## 1.0.0 - 2026-11-20
 
 ### Added

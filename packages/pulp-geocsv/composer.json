@@ -58,7 +58,8 @@
             "*",
             ".*",
             "!/src/*",
-            "!/PulpGeoCSV.php"
+            "!/PulpGeoCSV.php",
+            "!/LICENSE"
         ]
     }
 }
