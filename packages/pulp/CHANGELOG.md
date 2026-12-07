@@ -4,6 +4,12 @@ All notable changes to `mapsight/pulp` are documented here.
 
 ## Unreleased
 
+### Added
+
+- Add `Pulp::serveHttp()` options (`contentType`, `cacheControl`, `etag` with `If-None-Match` 304 handling, `disposition`, `headers`, and path-backed `File` support).
+- Add `Pulp::dest()` `onWrite` callback invoked after each atomic rename completes.
+- Add `Pulp::purgeWebhook()` (`PurgeWebhookHandler`) to POST fail-open JSON cache-invalidation webhooks (`{"urls": [...]}`) per file or batched at stream end.
+
 ## 1.5.0 - 2026-12-07
 
 ### Added

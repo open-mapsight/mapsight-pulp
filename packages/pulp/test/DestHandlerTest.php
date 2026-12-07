@@ -430,6 +430,35 @@ class DestHandlerTest extends TestCase
         $this->assertSame(['kept.txt'], $this->listEntries($dir));
     }
 
+    public function testOnWriteCallbackRunsAfterAtomicRename(): void
+    {
+        $dir = $this->createTempDir();
+        $events = [];
+
+        $file = new File('published.geojson');
+        $file->content = '{"ok":true}';
+
+        Pulp::start()
+            ->pipe(Pulp::src($file))
+            ->pipe(Pulp::dest($dir, [
+                'onWrite' => static function (string $destPath, File $written) use (&$events): void {
+                    $events[] = [
+                        'path' => $destPath,
+                        'name' => $written->fileName,
+                        'exists' => is_file($destPath),
+                        'content' => file_get_contents($destPath),
+                    ];
+                },
+            ]))
+            ->run();
+
+        $this->assertCount(1, $events);
+        $this->assertSame($dir . '/published.geojson', $events[0]['path']);
+        $this->assertSame('published.geojson', $events[0]['name']);
+        $this->assertTrue($events[0]['exists']);
+        $this->assertSame('{"ok":true}', $events[0]['content']);
+    }
+
     private function createTempDir(): string
     {
         $dir = sys_get_temp_dir() . '/pulp-dest-test-' . uniqid('', true);
