@@ -2,7 +2,7 @@
 
 All notable changes to `mapsight/pulp-gbfs` are documented in this file.
 
-## Unreleased
+## 1.0.0 - 2026-12-07
 
 ### Added
 

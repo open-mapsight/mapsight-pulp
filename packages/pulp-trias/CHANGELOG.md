@@ -2,7 +2,7 @@
 
 All notable changes to `mapsight/pulp-trias` are documented in this file.
 
-## Unreleased
+## 1.0.0 - 2026-12-07
 
 ### Added
 - `PulpTrias::stopEventRequest()` and `PulpTrias::tripRequest()` (`TriasRequestBuilder`) for VDV 431 TRIAS 1.2 `StopEventRequest` and `TripRequest` XML, to send as the body of a `Pulp::srcHttp()` POST.
