@@ -49,13 +49,13 @@ class DatexEnergyMergeAndConnectorsTest extends TestCase
             [
                 'type' => 'Feature',
                 'id' => 'local-1',
-                'geometry' => ['type' => 'Point', 'coordinates' => [10.520000, 52.260000]],
+                'geometry' => ['type' => 'Point', 'coordinates' => [0.520000, 52.260000]],
                 'properties' => ['name' => 'Town Hall', 'source' => 'csv'],
             ],
             [
                 'type' => 'Feature',
                 'id' => 'local-2',
-                'geometry' => ['type' => 'Point', 'coordinates' => [10.550000, 52.290000]],
+                'geometry' => ['type' => 'Point', 'coordinates' => [0.550000, 52.290000]],
                 'properties' => ['name' => 'Library', 'source' => 'csv'],
             ],
         ];
@@ -64,7 +64,7 @@ class DatexEnergyMergeAndConnectorsTest extends TestCase
             [
                 'type' => 'Feature',
                 'id' => 'remote-1',
-                'geometry' => ['type' => 'Point', 'coordinates' => [10.520001, 52.260000]],
+                'geometry' => ['type' => 'Point', 'coordinates' => [0.520001, 52.260000]],
                 'properties' => [
                     'siteId' => 'SITE-1',
                     'evseIds' => ['DE*OP*E1', 'DE*OP*E2'],
@@ -75,7 +75,7 @@ class DatexEnergyMergeAndConnectorsTest extends TestCase
             [
                 'type' => 'Feature',
                 'id' => 'remote-2',
-                'geometry' => ['type' => 'Point', 'coordinates' => [10.530000, 52.270000]],
+                'geometry' => ['type' => 'Point', 'coordinates' => [0.530000, 52.270000]],
                 'properties' => ['siteId' => 'SITE-2', 'evseIds' => ['DE*OP*E3']],
             ],
         ];
@@ -115,7 +115,7 @@ class DatexEnergyMergeAndConnectorsTest extends TestCase
             [
                 'type' => 'Feature',
                 'id' => 's1',
-                'geometry' => ['type' => 'Point', 'coordinates' => [10.520000, 52.260000]],
+                'geometry' => ['type' => 'Point', 'coordinates' => [0.520000, 52.260000]],
                 'properties' => [
                     'name' => 'Plaza #2',
                     'siteId' => 'S-B',
@@ -129,7 +129,7 @@ class DatexEnergyMergeAndConnectorsTest extends TestCase
                 'type' => 'Feature',
                 'id' => 's2',
                 // ~1.4m east of s1
-                'geometry' => ['type' => 'Point', 'coordinates' => [10.520020, 52.260000]],
+                'geometry' => ['type' => 'Point', 'coordinates' => [0.520020, 52.260000]],
                 'properties' => [
                     'name' => 'Plaza #1',
                     'siteId' => 'S-A',
@@ -143,7 +143,7 @@ class DatexEnergyMergeAndConnectorsTest extends TestCase
                 'type' => 'Feature',
                 'id' => 's3',
                 // ~1.4m east of s2 (transitive chain with s1 via s2!)
-                'geometry' => ['type' => 'Point', 'coordinates' => [10.520040, 52.260000]],
+                'geometry' => ['type' => 'Point', 'coordinates' => [0.520040, 52.260000]],
                 'properties' => [
                     'name' => 'Plaza #3',
                     'siteId' => 'S-C',
@@ -154,7 +154,7 @@ class DatexEnergyMergeAndConnectorsTest extends TestCase
             [
                 'type' => 'Feature',
                 'id' => 'far',
-                'geometry' => ['type' => 'Point', 'coordinates' => [10.530000, 52.270000]],
+                'geometry' => ['type' => 'Point', 'coordinates' => [0.530000, 52.270000]],
                 'properties' => ['name' => 'Far Station', 'evseIds' => ['DE*OP*9']],
             ],
         ];
@@ -183,8 +183,8 @@ class DatexEnergyMergeAndConnectorsTest extends TestCase
         $file->content = json_encode([
             'type' => 'FeatureCollection',
             'features' => [
-                ['type' => 'Feature', 'id' => 'a', 'geometry' => ['type' => 'Point', 'coordinates' => [10.5, 52.25]], 'properties' => ['name' => 'A']],
-                ['type' => 'Feature', 'id' => 'b', 'geometry' => ['type' => 'Point', 'coordinates' => [10.5, 52.25]], 'properties' => ['name' => 'B']],
+                ['type' => 'Feature', 'id' => 'a', 'geometry' => ['type' => 'Point', 'coordinates' => [0.5, 52.25]], 'properties' => ['name' => 'A']],
+                ['type' => 'Feature', 'id' => 'b', 'geometry' => ['type' => 'Point', 'coordinates' => [0.5, 52.25]], 'properties' => ['name' => 'B']],
             ],
         ], JSON_THROW_ON_ERROR);
 
