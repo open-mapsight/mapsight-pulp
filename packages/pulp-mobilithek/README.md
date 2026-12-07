@@ -100,6 +100,25 @@ A receiver can enqueue files for the same Pulp accumulator. Acknowledge only
 persisted packets and monitor delivery: after two failed push attempts Mobilithek
 can suspend deliveries until the next full packet (TSSB section 4.7.2).
 
+## Offline Fixtures, Proxies, and Cursors
+
+Use `PulpMobilithek::srcOrFixture()` to read a local fixture automatically when credentials are unavailable (or when `options['offline'] => true`), while defaulting online fetches to `sink => true` and `successStatuses => [200, 304]`:
+
+```php
+$source = PulpMobilithek::srcOrFixture(
+    subscriptionId: $subscriptionId,
+    certPath: $certPath,
+    certPassword: $certPassword,
+    fixturePath: __DIR__ . '/fixtures/subscription.xml',
+    ifModifiedSince: PulpMobilithek::readCacheLastModified($cachePath),
+    aliasFileName: 'mobilithek.xml',
+    guzzleOptions: ['timeout' => 180, 'envProxy' => true],
+);
+```
+
+- `PulpMobilithek::proxyFromEnv()` checks `MOBILITHEK_HTTP_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY`, `https_proxy`, and `http_proxy`.
+- `PulpMobilithek::readCacheLastModified($cachePath)` reads the `lastModified` string from a JSON cache file, returning `null` if absent or unreadable.
+
 ## Notes
 
 - Certificate path, password, and subscription ID stay caller-supplied.

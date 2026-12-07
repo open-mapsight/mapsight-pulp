@@ -145,6 +145,12 @@ After a status merge, matched features also include:
 - `chargingUpdatedAt`
 - `evseStatuses`
 
+## Connectors and Spatial Site Merging
+
+- `DatexEnergyConnectors` provides standard AFIR DATEX II connector code labels (`iec62196T2`, `iec62196T2COMBO`, `chademo`, `domesticE`, `domesticF`, …), kW formatting (`wattsToKwLabel`, `kwToLabel`, `kwFromLabel`), and configurable power-bucket tagging (`powerBucket`, `powerTagsFromLabels`).
+- `DatexEnergySiteMerger` / `PulpDatexEnergy::mergeLocalSites()` matches local and remote charging sites within a Haversine radius (default `0.2 m`) with an optional `$onMatch` callback and a non-mutating `matchReport()`.
+- `PulpDatexEnergy::combineCoincidentSites()` and the `PulpDatexEnergy::combineCoincident()` pipeline handler collapse coincident map pins within a radius (default `2.0 m`) using Union-Find clustering and an optional `$combiner` callback.
+
 ## Notes
 
 - Certificate path, password, and subscription ID stay caller-supplied.

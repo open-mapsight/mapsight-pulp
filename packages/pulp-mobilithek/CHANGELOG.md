@@ -4,6 +4,12 @@ All notable changes to `mapsight/pulp-mobilithek` are documented here.
 
 ## Unreleased
 
+### Added
+
+- `PulpMobilithek::proxyFromEnv()` / `MobilithekRequest::proxyFromEnv()` and `envProxy => true` option on `guzzleOptions()` to inherit HTTP proxies from environment variables.
+- `PulpMobilithek::readCacheLastModified()` / `MobilithekRequest::readCacheLastModified()` to read the `lastModified` cursor from a JSON cache file.
+- `PulpMobilithek::srcOrFixture()` / `MobilithekRequest::srcOrFixture()` to switch cleanly between live Mobilithek subscriptions (with `sink => true` and `successStatuses => [200, 304]` defaults) and local offline fixtures.
+
 ### Changed
 
 - Ship the MIT license text (`LICENSE`) with the package.

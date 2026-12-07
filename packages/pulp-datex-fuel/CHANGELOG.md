@@ -4,6 +4,10 @@ All notable changes to `mapsight/pulp-datex-fuel` are documented here.
 
 ## Unreleased
 
+### Added
+
+- Re-exported `PulpDatexFuel::srcMobilithekOrFixture()` delegating to `PulpMobilithek::srcOrFixture()`.
+
 ### Changed
 
 - Ship the MIT license text (`LICENSE`) with the package.
