@@ -34,6 +34,10 @@
         "mapsight/pulp": "*",
         "proj4php/proj4php": "^2.0"
     },
+    "suggest": {
+        "ext-soap": "Required when using PulpConcert::srcOcpi2() in direct SOAP mode or Ocpi2SoapRelay with its default SOAP caller.",
+        "mapsight/pulp-soap": "Required when using PulpConcert::srcOcpi2() in direct SOAP mode."
+    },
     "require-dev": {
         "roave/security-advisories": "dev-latest",
         "phpunit/phpunit": "^11.0",
