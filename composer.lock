@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2b077899660240cc94220f98309914d9",
+    "content-hash": "0562d41ad5468ab913425d568c67c285",
     "packages": [
         {
             "name": "brick/math",
@@ -2445,6 +2445,70 @@
                 "pulp",
                 "roadworks"
             ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "mapsight/pulp-gbfs",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/pulp-gbfs",
+                "reference": "109efac41fac16d7df51413245a4c932eb4658e3"
+            },
+            "require": {
+                "mapsight/pulp": "*",
+                "php": "^8.3"
+            },
+            "suggest": {
+                "mapsight/pulp-json": "Decode GBFS feeds before toGeoJSON() and encode its output"
+            },
+            "type": "library",
+            "autoload": {
+                "classmap": [
+                    "PulpGbfs.php"
+                ],
+                "psr-4": {
+                    "OpenMapsight\\pulpgbfs\\": "src"
+                }
+            },
+            "archive": {
+                "exclude": [
+                    "*",
+                    ".*",
+                    "!/src/*",
+                    "!/PulpGbfs.php",
+                    "!/README.md",
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Paul Golmann",
+                    "email": "mail@pje-web.de",
+                    "role": "Developer"
+                }
+            ],
+            "description": "General Bikeshare Feed Specification (GBFS v2/v3) feed discovery and a Pulp step that turns station and vehicle feeds into GeoJSON.",
+            "homepage": "https://github.com/open-mapsight/mapsight-pulp",
+            "keywords": [
+                "bikeshare",
+                "gbfs",
+                "geojson",
+                "mapsight",
+                "micromobility",
+                "pulp"
+            ],
+            "support": {
+                "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
+                "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-gbfs"
+            },
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -12342,6 +12406,7 @@
         "mapsight/pulp-datex-energy": 20,
         "mapsight/pulp-datex-fuel": 20,
         "mapsight/pulp-datex-roadworks": 20,
+        "mapsight/pulp-gbfs": 20,
         "mapsight/pulp-geocsv": 20,
         "mapsight/pulp-geojson": 20,
         "mapsight/pulp-gtfs": 20,
