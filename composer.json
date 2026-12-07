@@ -51,6 +51,7 @@
         "mapsight/pulp-laravel": "@dev",
         "mapsight/pulp-soap": "@dev",
         "mapsight/pulp-tic": "@dev",
+        "mapsight/pulp-trias": "@dev",
         "mapsight/pulp-xml": "@dev",
         "mapsight/pulp-zip": "@dev",
         "symfony/polyfill-php84": "^1.37",

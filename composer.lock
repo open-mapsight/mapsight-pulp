@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0a7fb4837d6c4530b5b7c5e317eba1de",
+    "content-hash": "2b077899660240cc94220f98309914d9",
     "packages": [
         {
             "name": "brick/math",
@@ -3246,6 +3246,71 @@
             "support": {
                 "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
                 "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-tic"
+            },
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "mapsight/pulp-trias",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/pulp-trias",
+                "reference": "f2e04397b1bd9e0a2c70b87d830b60793a4f506a"
+            },
+            "require": {
+                "ext-dom": "*",
+                "ext-libxml": "*",
+                "ext-simplexml": "*",
+                "guzzlehttp/guzzle": "^7.8",
+                "mapsight/pulp": "*",
+                "php": "^8.3"
+            },
+            "type": "library",
+            "autoload": {
+                "classmap": [
+                    "PulpTrias.php"
+                ],
+                "psr-4": {
+                    "OpenMapsight\\pulptrias\\": "src"
+                }
+            },
+            "archive": {
+                "exclude": [
+                    "*",
+                    ".*",
+                    "!/src/*",
+                    "!/PulpTrias.php",
+                    "!/README.md",
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Paul Golmann",
+                    "email": "mail@pje-web.de",
+                    "role": "Developer"
+                }
+            ],
+            "description": "VDV 431 TRIAS 1.2 XML request builders, HTTP client, response parser, and Pulp handlers for public transit departures and trips.",
+            "homepage": "https://github.com/open-mapsight/mapsight-pulp",
+            "keywords": [
+                "departures",
+                "mapsight",
+                "pulp",
+                "transit",
+                "trias",
+                "vdv431"
+            ],
+            "support": {
+                "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
+                "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-trias"
             },
             "transport-options": {
                 "symlink": true,
@@ -12198,6 +12263,7 @@
         "mapsight/pulp-search-index": 20,
         "mapsight/pulp-soap": 20,
         "mapsight/pulp-tic": 20,
+        "mapsight/pulp-trias": 20,
         "mapsight/pulp-xml": 20,
         "mapsight/pulp-zip": 20
     },
