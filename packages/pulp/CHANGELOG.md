@@ -9,6 +9,7 @@ All notable changes to `mapsight/pulp` are documented here.
 - Add `File::isPathBacked()`, `File::hasStringContent()`, `File::getContentPath()`, and `File::setContentPath()` so streaming handlers can swap temporary backing files without loading contents into memory.
 - Add `Pulp::when()` to send the files that match a condition through a branch pipeline while the others pass unchanged. With `false` the branch is never built. The branch gets all matching files as one stream, so collecting handlers work across files; with `skipExceptions` a failing branch pushes none of its output, and with `keepInput` the matching files pass as well, so the branch only adds files.
 - Add `Pulp::manifest()` to pass files through and push one more file that lists them, such as a feed index. Its content is an array built by optional entry and document mappers.
+- Add `Utils::setLogHandler()` to send Pulp's log messages to a callback instead of STDERR and STDOUT, for example into a job's run log. It returns the previous handler, so it can be restored.
 
 ### Changed
 

@@ -1,0 +1,347 @@
+/*
+ * Jobs dashboard on the Mapsight app shell. Load after app-shell.css; every colour and size
+ * comes from the shell's --msa-* tokens, so themes and host overrides apply here too.
+ */
+
+.mjobs {
+	--mjobs-row-pad: 10px 14px;
+}
+
+.msa-badge[data-tone="muted"] {
+	background: var(--msa-subtle);
+	color: var(--msa-muted);
+}
+
+.mjobs-badge {
+	vertical-align: 0.1em;
+}
+
+/* ---------- Job list ---------- */
+
+.mjobs-list-body {
+	display: flex;
+	flex-direction: column;
+}
+
+.mjobs-list-tools {
+	display: flex;
+	flex-direction: column;
+	gap: var(--msa-gap);
+	padding: 10px 14px;
+	border-bottom: 1px solid var(--msa-line);
+}
+
+.mjobs-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.mjobs-filters:empty {
+	display: none;
+}
+
+.mjobs-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.mjobs-item {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 100%;
+	padding: var(--mjobs-row-pad);
+	border: 0;
+	border-bottom: 1px solid var(--msa-line);
+	border-inline-start: 3px solid transparent;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.mjobs-item:hover {
+	background: var(--msa-hover);
+}
+
+.mjobs-item[aria-current="true"] {
+	border-inline-start-color: var(--msa-fill);
+	background: var(--msa-accent-soft);
+}
+
+.mjobs-item:focus-visible {
+	outline: 2px solid var(--msa-focus);
+	outline-offset: -2px;
+}
+
+.mjobs-item__top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--msa-gap);
+}
+
+.mjobs-item__name {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mjobs-item__desc,
+.mjobs-item__when {
+	overflow: hidden;
+	font-size: var(--msa-font-size-small);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mjobs-empty {
+	margin: 0;
+	padding: 14px;
+}
+
+/* ---------- Job details ---------- */
+
+.mjobs-status {
+	flex: none;
+	margin: 0;
+	padding: 6px 16px;
+	background: var(--msa-info-bg);
+	color: var(--msa-info-text);
+	font-size: var(--msa-font-size-small);
+}
+
+.mjobs-status[data-tone="ok"] {
+	background: var(--msa-ok-bg);
+	color: var(--msa-ok-text);
+}
+
+.mjobs-status[data-tone="warn"] {
+	background: var(--msa-warn-bg);
+	color: var(--msa-warn-text);
+}
+
+.mjobs-status[data-tone="error"] {
+	background: var(--msa-error-bg);
+	color: var(--msa-error-text);
+}
+
+.mjobs-detail {
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: 16px 20px 24px;
+	overflow: auto;
+	scrollbar-width: thin;
+}
+
+.mjobs-detail:focus {
+	outline: none;
+}
+
+.mjobs-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.mjobs-head__title {
+	min-width: 0;
+}
+
+.mjobs-head h2 {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 800;
+	overflow-wrap: anywhere;
+}
+
+.mjobs-head p {
+	margin: 4px 0 0;
+}
+
+.mjobs-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--msa-gap);
+}
+
+.mjobs-note {
+	margin: 12px 0 0;
+	font-size: var(--msa-font-size-small);
+}
+
+.mjobs-facts {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 6px 16px;
+	margin: 16px 0 0;
+	font-size: var(--msa-font-size-small);
+}
+
+.mjobs-facts dt {
+	color: var(--msa-muted);
+}
+
+.mjobs-facts dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.mjobs-code {
+	font-family: var(--msa-font-mono);
+	font-size: var(--msa-font-size-tiny);
+}
+
+.mjobs-subhead,
+.mjobs-section h3 {
+	margin: 24px 0 8px;
+	font-size: 14px;
+	font-weight: 800;
+}
+
+.mjobs-overview > p {
+	margin: 0;
+}
+
+.mjobs-plain {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.mjobs-plain li {
+	padding: 4px 0;
+	font-size: var(--msa-font-size-small);
+}
+
+.mjobs-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--msa-link);
+	font: inherit;
+	font-weight: 600;
+	text-align: start;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+
+.mjobs-link[aria-pressed="true"] {
+	color: inherit;
+	text-decoration: none;
+}
+
+.mjobs-link:focus-visible {
+	outline: 2px solid var(--msa-focus);
+	outline-offset: 2px;
+}
+
+/* ---------- Runs ---------- */
+
+.mjobs-table-wrap {
+	overflow-x: auto;
+}
+
+.mjobs-runs {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--msa-font-size-small);
+}
+
+.mjobs-runs th {
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--msa-border);
+	color: var(--msa-muted);
+	font-weight: 600;
+	text-align: start;
+	white-space: nowrap;
+}
+
+.mjobs-runs td {
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--msa-line);
+	vertical-align: baseline;
+}
+
+.mjobs-runs td:first-child {
+	white-space: nowrap;
+}
+
+.mjobs-runs tr[data-selected] td {
+	background: var(--msa-accent-soft);
+}
+
+.mjobs-num {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.mjobs-result {
+	min-width: 16ch;
+	overflow-wrap: anywhere;
+}
+
+/* ---------- Output ---------- */
+
+.mjobs-output__meta {
+	overflow: hidden;
+	font-size: var(--msa-font-size-tiny);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mjobs-log {
+	margin: 0;
+	padding: 10px 14px;
+	font-family: var(--msa-font-mono);
+	font-size: var(--msa-font-size-tiny);
+	line-height: 1.55;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.mjobs-log:focus-visible {
+	outline: 2px solid var(--msa-focus);
+	outline-offset: -2px;
+}
+
+.mjobs-log__line[data-level="debug"] {
+	color: var(--msa-muted);
+}
+
+.mjobs-log__line[data-level="notice"],
+.mjobs-log__line[data-level="warning"] {
+	color: var(--msa-warn-text);
+}
+
+.mjobs-log__line:is(
+	[data-level="error"],
+	[data-level="critical"],
+	[data-level="alert"],
+	[data-level="emergency"]
+) {
+	color: var(--msa-error-text);
+	font-weight: 600;
+}
+
+@media (max-width: 640px) {
+	.mjobs-detail {
+		padding: 12px 14px 20px;
+	}
+
+	.mjobs-facts {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2px;
+	}
+
+	.mjobs-facts dd {
+		margin-bottom: 6px;
+	}
+}
