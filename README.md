@@ -12,6 +12,7 @@ Monorepo for Pulp packages - a stream-based file processing library for PHP, ins
 - **[pulp-datex-energy](packages/pulp-datex-energy):** AFIR DATEX II energy-infrastructure helpers for charging sites and EVSE status.
 - **[pulp-datex-fuel](packages/pulp-datex-fuel):** MTS-K DATEX II helpers for petrol-station master data and live E5/E10/Diesel prices.
 - **[pulp-datex-roadworks](packages/pulp-datex-roadworks):** DATEX II SituationPublication helpers for Autobahn / Mobilithek roadworks.
+- **[pulp-mapsight](packages/pulp-mapsight):** Mapsight helpers for reading feature sources from embeds and project definitions.
 - **[pulp-mobilithek](packages/pulp-mobilithek):** Shared Mobilithek subscription source helper, re-exported by the DATEX packages.
 - **[pulp-ogc](packages/pulp-ogc):** Read OGC Web Feature Services (WFS) as GeoJSON, with paging and completeness checks.
 - **[pulp-pdo](packages/pulp-pdo):** Database source and destination handlers, via PDO.
