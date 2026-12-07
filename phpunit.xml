@@ -84,6 +84,9 @@
         <testsuite name="pulp-tic">
             <directory>packages/pulp-tic/test</directory>
         </testsuite>
+        <testsuite name="pulp-trias">
+            <directory>packages/pulp-trias/test</directory>
+        </testsuite>
         <testsuite name="pulp-xml">
             <directory>packages/pulp-xml/test</directory>
         </testsuite>
