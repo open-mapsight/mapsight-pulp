@@ -44,7 +44,8 @@
         "exclude": [
             "*",
             ".*",
-            "!/GeoJsonReproject.php"
+            "!/GeoJsonReproject.php",
+            "!/LICENSE"
         ]
     }
 }

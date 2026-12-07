@@ -41,7 +41,8 @@
             "!/src/*",
             "!/PulpPdo.php",
             "!/README.md",
-            "!/CHANGELOG.md"
+            "!/CHANGELOG.md",
+            "!/LICENSE"
         ]
     }
 }

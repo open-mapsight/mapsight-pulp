@@ -59,7 +59,8 @@
             "*",
             ".*",
             "!/src/*",
-            "!/Pulp.php"
+            "!/Pulp.php",
+            "!/LICENSE"
         ]
     }
 }

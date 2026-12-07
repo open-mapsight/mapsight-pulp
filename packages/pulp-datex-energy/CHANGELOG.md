@@ -4,6 +4,10 @@ All notable changes to `mapsight/pulp-datex-energy` are documented here.
 
 ## Unreleased
 
+### Changed
+
+- Ship the MIT license text (`LICENSE`) with the package.
+
 ## 1.1.2 - 2026-10-30
 
 ### Fixed

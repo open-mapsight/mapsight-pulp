@@ -56,7 +56,8 @@
             "*",
             ".*",
             "!/src/*",
-            "!/PulpJSON.php"
+            "!/PulpJSON.php",
+            "!/LICENSE"
         ]
     }
 }

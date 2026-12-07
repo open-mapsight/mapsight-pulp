@@ -343,7 +343,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/geojson-reproject",
-                "reference": "09e73efea0500b959a401cd9d772824a9b586c4e"
+                "reference": "cb9d3b85787f9149aa6b3fd71b9d42c8f3ed3d63"
             },
             "require": {
                 "php": "^8.2",
@@ -362,7 +362,8 @@
                 "exclude": [
                     "*",
                     ".*",
-                    "!/GeoJsonReproject.php"
+                    "!/GeoJsonReproject.php",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -400,7 +401,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp",
-                "reference": "2ed87633b09a702aaaa26a61fd489b37b34cade0"
+                "reference": "da3b4c53c225bae1f7b9b157f937fe7dae4242d0"
             },
             "require": {
                 "ext-mbstring": "*",
@@ -429,7 +430,8 @@
                     "*",
                     ".*",
                     "!/src/*",
-                    "!/Pulp.php"
+                    "!/Pulp.php",
+                    "!/LICENSE"
                 ]
             },
             "scripts": {
@@ -471,7 +473,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-cache",
-                "reference": "ababc6cb76a55c4e11bf80c25110c39b99a059b1"
+                "reference": "b863e5bb348cd0494bbfca1ceb1d8bad9b7d0a4d"
             },
             "require": {
                 "mapsight/pulp": "*",
@@ -493,7 +495,8 @@
                     "!/src/*",
                     "!/PulpCache.php",
                     "!/README.md",
-                    "!/CHANGELOG.md"
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -528,7 +531,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-concert",
-                "reference": "f83066eb614ef983d41a420cb684a8ac17c042f8"
+                "reference": "c812d4e9b6025a4633a74e54404348eef9e23b79"
             },
             "require": {
                 "ext-dom": "*",
@@ -567,7 +570,8 @@
                     "*",
                     ".*",
                     "!/src/*",
-                    "!/composer.json"
+                    "!/composer.json",
+                    "!/LICENSE"
                 ]
             },
             "scripts": {
@@ -611,7 +615,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-datex-energy",
-                "reference": "b0d4669fd9eb51f14fda234632231e5d54c412ae"
+                "reference": "70ca5fb1f3bfb554797975d87ca617836648fac2"
             },
             "require": {
                 "ext-json": "*",
@@ -635,7 +639,8 @@
                     "!/src/*",
                     "!/PulpDatexEnergy.php",
                     "!/README.md",
-                    "!/CHANGELOG.md"
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -669,7 +674,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-datex-fuel",
-                "reference": "a3977ac2c91d8bf5758574b634448db0937153a9"
+                "reference": "7a7c7a40f58155f5b81770df5a73fad9124263ff"
             },
             "require": {
                 "ext-curl": "*",
@@ -700,7 +705,8 @@
                     "!/src/*",
                     "!/PulpDatexFuel.php",
                     "!/README.md",
-                    "!/CHANGELOG.md"
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -734,7 +740,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-datex-roadworks",
-                "reference": "e9edf17b9a3f1c8663c7e37537fcca58f441fdc8"
+                "reference": "e19fa3ca50a92cdef18946852ed93a7531e2c40e"
             },
             "require": {
                 "ext-libxml": "*",
@@ -764,7 +770,8 @@
                     "!/src/*",
                     "!/PulpDatexRoadworks.php",
                     "!/README.md",
-                    "!/CHANGELOG.md"
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -797,7 +804,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-geocsv",
-                "reference": "aa6b4b9c8d3c74d5a0266ab8b8fb873da17e720e"
+                "reference": "d440232e167f9eb8aeb9f3afe200efd222110c00"
             },
             "require": {
                 "ext-json": "*",
@@ -827,7 +834,8 @@
                     "*",
                     ".*",
                     "!/src/*",
-                    "!/PulpGeoCSV.php"
+                    "!/PulpGeoCSV.php",
+                    "!/LICENSE"
                 ]
             },
             "scripts": {
@@ -870,7 +878,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-geojson",
-                "reference": "48c9af60f0e4021ddb7919493519ed0b26dd73b2"
+                "reference": "2b17344f332598be6ed071b97bc36a12ca7d7076"
             },
             "require": {
                 "ext-json": "*",
@@ -908,7 +916,8 @@
                     "*",
                     ".*",
                     "!/src/*",
-                    "!/PulpGeoJSON.php"
+                    "!/PulpGeoJSON.php",
+                    "!/LICENSE"
                 ]
             },
             "scripts": {
@@ -950,7 +959,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-gtfs",
-                "reference": "7da25b1a3056e40109d066fa0378d9b0435d2a19"
+                "reference": "094bf7aa8cd35b682f6278b95c03a539937c8757"
             },
             "require": {
                 "mapsight/pulp": "*",
@@ -972,7 +981,8 @@
                     "!/src/*",
                     "!/PulpGTFS.php",
                     "!/README.md",
-                    "!/CHANGELOG.md"
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -1004,7 +1014,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-json",
-                "reference": "d3456d85c0af8b343a2b39f79c7291e9e10710c5"
+                "reference": "b9147017293019819d323bdb33bb511c37af36fb"
             },
             "require": {
                 "ext-json": "*",
@@ -1033,7 +1043,8 @@
                     "*",
                     ".*",
                     "!/src/*",
-                    "!/PulpJSON.php"
+                    "!/PulpJSON.php",
+                    "!/LICENSE"
                 ]
             },
             "scripts": {
@@ -1075,7 +1086,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-mobilithek",
-                "reference": "896e8a6ab60bd31f6fc5997ed7dbdeccf7984736"
+                "reference": "98851db78cfb9350b7b102121615da096f949ecb"
             },
             "require": {
                 "ext-curl": "*",
@@ -1101,7 +1112,8 @@
                     "!/src/*",
                     "!/PulpMobilithek.php",
                     "!/README.md",
-                    "!/CHANGELOG.md"
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -1136,7 +1148,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-ogc",
-                "reference": "4b2ffb86df5131795cbbabaacbcddc869b910de0"
+                "reference": "67b1fe9a7dd70b3e37077d280890bf94011ade3d"
             },
             "require": {
                 "ext-dom": "*",
@@ -1161,7 +1173,8 @@
                     "!/src/*",
                     "!/PulpOgc.php",
                     "!/README.md",
-                    "!/CHANGELOG.md"
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -1198,7 +1211,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-pdo",
-                "reference": "56bf678b41f836ac7bb1db8f71dbae0954973e59"
+                "reference": "1a2a3d2d713e10a0c7d743edda0ae7790eb23b50"
             },
             "require": {
                 "ext-pdo": "*",
@@ -1221,7 +1234,8 @@
                     "!/src/*",
                     "!/PulpPdo.php",
                     "!/README.md",
-                    "!/CHANGELOG.md"
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -1257,7 +1271,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-search-index",
-                "reference": "a25ca78ecf967186fa42db6d0e0d943283acc4ef"
+                "reference": "3d48f3b3c5a277dd9d43995cf74b1c8468e176fe"
             },
             "require": {
                 "ext-intl": "*",
@@ -1283,7 +1297,8 @@
                     "!/src/*",
                     "!/PulpSearchIndex.php",
                     "!/README.md",
-                    "!/CHANGELOG.md"
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -1319,7 +1334,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-soap",
-                "reference": "7db08587baa1e5e762c2011cca6daf2b65275082"
+                "reference": "371b504ddd8a9838a7a8295030230942150bdbbc"
             },
             "require": {
                 "ext-soap": "*",
@@ -1343,7 +1358,8 @@
                     "*",
                     ".*",
                     "!/src/*",
-                    "!/PulpSoap.php"
+                    "!/PulpSoap.php",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -1379,7 +1395,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-tic",
-                "reference": "db73e7877e5803e3e21ddcfddcc0a9693d24f83d"
+                "reference": "3d72279144cdf78ce5b57fb7ad9208d70ae30dda"
             },
             "require": {
                 "mapsight/pulp": "*",
@@ -1411,7 +1427,8 @@
                     "*",
                     ".*",
                     "!/src/*",
-                    "!/PulpTIC.php"
+                    "!/PulpTIC.php",
+                    "!/LICENSE"
                 ]
             },
             "scripts": {
@@ -1454,7 +1471,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-xml",
-                "reference": "aab008cfea62d1321f913500bacb0db4ffedbd89"
+                "reference": "e9bd4e7c2168bc7e2c69b904cc9da9b27219afc8"
             },
             "require": {
                 "ext-libxml": "*",
@@ -1482,7 +1499,8 @@
                     "*",
                     ".*",
                     "!/src/*",
-                    "!/PulpXML.php"
+                    "!/PulpXML.php",
+                    "!/LICENSE"
                 ]
             },
             "license": [
@@ -1518,7 +1536,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-zip",
-                "reference": "61f85205790afe341b66bb1ce8f5ec9857e9addf"
+                "reference": "6b782b93297d3ca7ab7fc4da2ddbf83e2ddad1d9"
             },
             "require": {
                 "ext-zip": "*",
@@ -1541,7 +1559,8 @@
                     "!/src/*",
                     "!/PulpZip.php",
                     "!/README.md",
-                    "!/CHANGELOG.md"
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
                 ]
             },
             "license": [

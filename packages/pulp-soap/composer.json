@@ -47,7 +47,8 @@
             "*",
             ".*",
             "!/src/*",
-            "!/PulpSoap.php"
+            "!/PulpSoap.php",
+            "!/LICENSE"
         ]
     }
 }

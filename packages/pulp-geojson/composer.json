@@ -65,7 +65,8 @@
             "*",
             ".*",
             "!/src/*",
-            "!/PulpGeoJSON.php"
+            "!/PulpGeoJSON.php",
+            "!/LICENSE"
         ]
     }
 }
