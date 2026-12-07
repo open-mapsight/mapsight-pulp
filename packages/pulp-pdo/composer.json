@@ -22,7 +22,7 @@
         "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-pdo"
     },
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "ext-pdo": "*",
         "mapsight/pulp": "*"
     },
@@ -41,7 +41,8 @@
             "!/src/*",
             "!/PulpPdo.php",
             "!/README.md",
-            "!/CHANGELOG.md"
+            "!/CHANGELOG.md",
+            "!/LICENSE"
         ]
     }
 }

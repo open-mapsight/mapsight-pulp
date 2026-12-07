@@ -4,6 +4,14 @@ All notable changes to `mapsight/pulp-datex-fuel` are documented here.
 
 ## Unreleased
 
+### Added
+
+
+### Changed
+
+- Ship the MIT license text (`LICENSE`) with the package.
+- Require PHP 8.3 or later.
+
 ## 1.1.1 - 2026-10-29
 
 ### Changed

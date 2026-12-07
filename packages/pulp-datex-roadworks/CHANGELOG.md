@@ -4,6 +4,14 @@ All notable changes to `mapsight/pulp-datex-roadworks` are documented here.
 
 ## Unreleased
 
+### Added
+
+
+### Changed
+
+- Ship the MIT license text (`LICENSE`) with the package.
+- Require PHP 8.3 or later.
+
 ## 1.0.0 - 2026-09-04
 
 ### Added

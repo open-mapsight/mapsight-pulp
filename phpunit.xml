@@ -54,6 +54,12 @@
         <testsuite name="pulp-ogc">
             <directory>packages/pulp-ogc/test</directory>
         </testsuite>
+        <testsuite name="pulp-jobs">
+            <directory>packages/pulp-jobs/test</directory>
+        </testsuite>
+        <testsuite name="pulp-laravel">
+            <directory>packages/pulp-laravel/test</directory>
+        </testsuite>
         <testsuite name="pulp-pdo">
             <directory>packages/pulp-pdo/test</directory>
         </testsuite>
@@ -78,11 +84,17 @@
         <testsuite name="pulp-tic">
             <directory>packages/pulp-tic/test</directory>
         </testsuite>
+        <testsuite name="pulp-trias">
+            <directory>packages/pulp-trias/test</directory>
+        </testsuite>
         <testsuite name="pulp-xml">
             <directory>packages/pulp-xml/test</directory>
         </testsuite>
         <testsuite name="pulp-zip">
             <directory>packages/pulp-zip/test</directory>
+        </testsuite>
+        <testsuite name="monorepo">
+            <directory>test</directory>
         </testsuite>
     </testsuites>
 </phpunit>

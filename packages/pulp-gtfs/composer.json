@@ -18,7 +18,7 @@
         }
     ],
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "mapsight/pulp": "*"
     },
     "autoload": {
@@ -36,7 +36,8 @@
             "!/src/*",
             "!/PulpGTFS.php",
             "!/README.md",
-            "!/CHANGELOG.md"
+            "!/CHANGELOG.md",
+            "!/LICENSE"
         ]
     }
 }

@@ -6,6 +6,8 @@ All notable changes to `mapsight/pulp-geojson` are documented here.
 
 ### Added
 
+- Add constant-memory streaming GeoJSON handlers: `PulpGeoJSON::reprojectStream()`, `PulpGeoJSON::mapStream()`, `PulpGeoJSON::filterStream()`, and `PulpGeoJSON::fromCsvStream()`.
+- Add `FeatureCollectionStreamReader`, `FeatureCollectionStreamWriter`, and `GeoJsonStreamHelper` under `OpenMapsight\pulpgeojson\Streaming` for incremental GeoJSON `FeatureCollection` processing.
 - Add `PulpGeoJSON::syncIds()` and `Utils::syncFeatureIds()` to make `feature.id` and `properties.id` the same string without inventing or suffixing ids. Differing ids stay untouched unless the `prefer` option names the side that wins.
 - Add `PulpGeoJSON::setMembers()` to set or remove top-level members such as metadata or attribution, from an array or a callable that receives the collection and the file.
 - Add the `sourceMembers` option to `PulpGeoJSON::merge()`: the merged collection lists each input as `{fileName, features, ...members}` in a `sources` member, so values such as each input's `buildTimestamp` survive the merge.
@@ -19,6 +21,8 @@ All notable changes to `mapsight/pulp-geojson` are documented here.
 
 ### Changed
 
+- Ship the MIT license text (`LICENSE`) with the package.
+- Require PHP 8.3 or later and drop the `symfony/polyfill-php83` dependency.
 - `PulpGeoJSON::toRss()` writes feeds with `XMLWriter`, so titles, links, guids and descriptions are escaped. Item and channel dates default to the collection's `buildTimestamp` instead of the current time. Without arguments it uses the new `ToRssHandler::defaultItem()`; the string-returning `defaultFeatureToItemMapper()` and `defaultChannelMapper()` still work when passed explicitly and are deprecated.
 
 ### Fixed

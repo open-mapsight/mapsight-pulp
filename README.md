@@ -6,7 +6,10 @@ Monorepo for Pulp packages - a stream-based file processing library for PHP, ins
 
 - **[pulp](packages/pulp):** Core library providing the stream-based processing engine.
 - **[pulp-cache](packages/pulp-cache):** Generic caching helpers for Pulp pipelines.
+- **[pulp-jobs](packages/pulp-jobs):** Scheduled and on-demand jobs for pipelines, scripts and console commands, with run history, pause and overlap protection. Runs under systemd timers, cron or Symfony Scheduler.
+- **[pulp-laravel](packages/pulp-laravel):** Runs Pulp jobs in Laravel: scheduler, queue, Artisan and database run history.
 - **[pulp-gtfs](packages/pulp-gtfs):** GTFS helpers for generating stops and lines GeoJSON.
+- **[pulp-trias](packages/pulp-trias):** VDV 431 TRIAS 1.2 XML request builders, response parser, and Pulp parse step for transit departures and trips.
 - **[pulp-datex-energy](packages/pulp-datex-energy):** AFIR DATEX II energy-infrastructure helpers for charging sites and EVSE status.
 - **[pulp-datex-fuel](packages/pulp-datex-fuel):** MTS-K DATEX II helpers for petrol-station master data and live E5/E10/Diesel prices.
 - **[pulp-datex-roadworks](packages/pulp-datex-roadworks):** DATEX II SituationPublication helpers for Autobahn / Mobilithek roadworks.
@@ -47,7 +50,7 @@ To run tests for all packages that have them, run the following command from the
 composer test
 ```
 
-GitHub Actions runs the full test suite on every pull request and push to `main` across the supported PHP versions: 8.2, 8.3, 8.4, 8.5, and 8.6. It also runs a non-blocking `nightly` job so upcoming PHP compatibility issues show up early.
+GitHub Actions runs the full test suite on every pull request and push to `main` across the supported PHP versions: 8.3, 8.4, 8.5, and 8.6. It also runs a non-blocking `nightly` job so upcoming PHP compatibility issues show up early.
 
 PHPUnit is configured to fail on notices, warnings, deprecations, PHPUnit warnings, and PHPUnit deprecations from the package source. Indirect dependency deprecations are ignored, so third-party internals do not hide Pulp compatibility issues.
 
