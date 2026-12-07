@@ -5,6 +5,7 @@ All notable changes to `mapsight/pulp-gbfs` are documented in this file.
 ## Unreleased
 
 ### Added
-- `GbfsClient` and `GbfsRegionNotFoundException` for GBFS v2/v3 HTTP fetching, language-aware feed discovery, and master catalog lookup.
-- `GbfsGeoJsonBuilder` for building normalized GeoJSON station and vehicle features across GBFS v2 and v3 schemas.
-- `PulpGbfs::srcStations()`, `PulpGbfs::srcVehicles()`, and `PulpGbfs::srcGbfs()` Pulp source handlers.
+
+- `PulpGbfs::feedUrls()` reads `[feedName => url]` from a decoded GBFS v2 or v3 discovery document (`gbfs.json`), with a preferred language for v2.
+- `PulpGbfs::toGeoJSON()` builds one GeoJSON FeatureCollection from decoded GBFS feed files named after their feed: stations from `station_information` and `station_status`, free-floating vehicles from `vehicle_status` or `free_bike_status`, with names from `system_information` and `vehicle_types`. Supports a bounding box, vehicle filters and custom form factor labels.
+- `GbfsGeoJsonBuilder` with the same transform as pure static functions.

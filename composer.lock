@@ -2453,13 +2453,14 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-gbfs",
-                "reference": "e71d781e33b5dc31e11badcd6d0b61adaa8b36d4"
+                "reference": "109efac41fac16d7df51413245a4c932eb4658e3"
             },
             "require": {
-                "ext-json": "*",
-                "guzzlehttp/guzzle": "^7.8",
                 "mapsight/pulp": "*",
                 "php": "^8.3"
+            },
+            "suggest": {
+                "mapsight/pulp-json": "Decode GBFS feeds before toGeoJSON() and encode its output"
             },
             "type": "library",
             "autoload": {
@@ -2491,7 +2492,7 @@
                     "role": "Developer"
                 }
             ],
-            "description": "General Bikeshare Feed Specification (GBFS v2/v3) client, GeoJSON builder, and Pulp source handlers for stations and free-floating vehicles.",
+            "description": "General Bikeshare Feed Specification (GBFS v2/v3) feed discovery and a Pulp step that turns station and vehicle feeds into GeoJSON.",
             "homepage": "https://github.com/open-mapsight/mapsight-pulp",
             "keywords": [
                 "bikeshare",
