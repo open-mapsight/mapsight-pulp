@@ -6,10 +6,12 @@ namespace OpenMapsight\pulpdatexenergy;
 
 use OpenMapsight\pulp\AbstractHandler;
 use OpenMapsight\pulp\File;
+use RuntimeException;
 
 /**
  * Transform handler that collapses coincident point features in an incoming
  * GeoJSON FeatureCollection using `DatexEnergySiteMerger::combineCoincident()`.
+ * Expects decoded content, as `PulpJSON::decodeJSON()` produces.
  */
 class CombineCoincidentHandler extends AbstractHandler
 {
@@ -21,15 +23,11 @@ class CombineCoincidentHandler extends AbstractHandler
     public function onFile(File $file): void
     {
         $content = $file->content;
-        if (is_string($content)) {
-            $decoded = json_decode($content, true);
-            $content = is_array($decoded) ? $decoded : $content;
-        }
-
         if (!is_array($content) || !is_array($content['features'] ?? null)) {
-            $this->pushFile($file);
-
-            return;
+            throw new RuntimeException(
+                'combineCoincident() expects a decoded GeoJSON FeatureCollection in "' . $file->fileName
+                . '". Decode it with PulpJSON::decodeJSON() first.'
+            );
         }
 
         $meters = (float) ($this->cp->meters ?? DatexEnergySiteMerger::DEFAULT_COMBINE_METERS);

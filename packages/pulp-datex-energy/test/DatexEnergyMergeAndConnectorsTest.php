@@ -7,7 +7,9 @@ use OpenMapsight\pulp\File;
 use OpenMapsight\PulpDatexEnergy;
 use OpenMapsight\pulpdatexenergy\DatexEnergyConnectors;
 use OpenMapsight\pulpdatexenergy\DatexEnergySiteMerger;
+use OpenMapsight\PulpJSON;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 class DatexEnergyMergeAndConnectorsTest extends TestCase
 {
@@ -173,5 +175,31 @@ class DatexEnergyMergeAndConnectorsTest extends TestCase
         $this->assertSame(['S-A', 'S-B', 'S-C'], $out[0]['properties']['siteIds']);
         $this->assertSame(150000, $out[0]['properties']['maxPowerWatts']);
         $this->assertSame('Far Station', $out[1]['properties']['name']);
+    }
+
+    public function testCombineCoincidentHandlerWorksOnDecodedGeoJson(): void
+    {
+        $file = new File('sites.geojson');
+        $file->content = json_encode([
+            'type' => 'FeatureCollection',
+            'features' => [
+                ['type' => 'Feature', 'id' => 'a', 'geometry' => ['type' => 'Point', 'coordinates' => [10.5, 52.25]], 'properties' => ['name' => 'A']],
+                ['type' => 'Feature', 'id' => 'b', 'geometry' => ['type' => 'Point', 'coordinates' => [10.5, 52.25]], 'properties' => ['name' => 'B']],
+            ],
+        ], JSON_THROW_ON_ERROR);
+
+        $res = Pulp::start()
+            ->pipe(Pulp::src(clone $file))
+            ->pipe(PulpJSON::decodeJSON())
+            ->pipe(PulpDatexEnergy::combineCoincident(2.0))
+            ->run();
+        $this->assertCount(1, $res[0]->content['features']);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('PulpJSON::decodeJSON()');
+        Pulp::start()
+            ->pipe(Pulp::src($file))
+            ->pipe(PulpDatexEnergy::combineCoincident(2.0))
+            ->run();
     }
 }

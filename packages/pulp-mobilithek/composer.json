@@ -23,7 +23,8 @@
     "require": {
         "php": "^8.3",
         "ext-curl": "*",
-        "mapsight/pulp": "*"
+        "mapsight/pulp": "*",
+        "mapsight/pulp-json": "*"
     },
     "suggest": {
         "mapsight/pulp-cache": "Cache Mobilithek subscription responses"

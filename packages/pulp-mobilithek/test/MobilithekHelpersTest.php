@@ -9,6 +9,7 @@ use GuzzleHttp\Psr7\Response;
 use OpenMapsight\Pulp;
 use OpenMapsight\pulp\SrcFileHandler;
 use OpenMapsight\pulp\SrcHttpHandler;
+use OpenMapsight\pulp\Utils;
 use OpenMapsight\PulpMobilithek;
 use OpenMapsight\pulpmobilithek\MobilithekRequest;
 use PHPUnit\Framework\TestCase;
@@ -63,8 +64,21 @@ class MobilithekHelpersTest extends TestCase
         file_put_contents($cacheFile, json_encode(['lastModified' => 'Mon, 01 Jun 2026 10:00:00 GMT'], JSON_THROW_ON_ERROR));
         $this->assertSame('Mon, 01 Jun 2026 10:00:00 GMT', PulpMobilithek::readCacheLastModified($cacheFile));
 
-        file_put_contents($cacheFile, '{invalid');
+        file_put_contents($cacheFile, json_encode(['other' => 'value'], JSON_THROW_ON_ERROR));
         $this->assertNull(PulpMobilithek::readCacheLastModified($cacheFile));
+
+        file_put_contents($cacheFile, '{invalid');
+        $logged = [];
+        $previous = Utils::setLogHandler(static function (string $destination, string $message) use (&$logged): void {
+            $logged[] = $message;
+        });
+        try {
+            $this->assertNull(PulpMobilithek::readCacheLastModified($cacheFile));
+        } finally {
+            Utils::setLogHandler($previous);
+        }
+        $this->assertCount(1, $logged, 'an undecodable cache file is logged');
+        $this->assertStringContainsString('cache.json', $logged[0]);
     }
 
     public function testSrcOrFixtureSelectsFixtureOfflineAndHttpOnline(): void

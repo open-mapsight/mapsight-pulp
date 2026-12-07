@@ -117,7 +117,7 @@ $source = PulpMobilithek::srcOrFixture(
 ```
 
 - `PulpMobilithek::proxyFromEnv()` checks `MOBILITHEK_HTTP_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY`, `https_proxy`, and `http_proxy`.
-- `PulpMobilithek::readCacheLastModified($cachePath)` reads the `lastModified` string from a JSON cache file, returning `null` if absent or unreadable.
+- `PulpMobilithek::readCacheLastModified($cachePath)` reads the `lastModified` string from a JSON cache file with `PulpJSON::decodeJSON()`, returning `null` if the file is absent or has no cursor. An undecodable file is logged and also returns `null`.
 
 ## Notes
 

@@ -14,6 +14,7 @@ All notable changes to `mapsight/pulp-mobilithek` are documented here.
 
 - Ship the MIT license text (`LICENSE`) with the package.
 - Require PHP 8.3 or later.
+- Require `mapsight/pulp-json`, which `readCacheLastModified()` uses to decode the cache file.
 
 ## 1.1.0 - 2026-10-30
 

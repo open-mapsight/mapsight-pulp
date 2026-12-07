@@ -7,6 +7,7 @@ namespace OpenMapsight\pulpmobilithek;
 use OpenMapsight\Pulp;
 use OpenMapsight\pulp\SrcFileHandler;
 use OpenMapsight\pulp\SrcHttpHandler;
+use OpenMapsight\PulpJSON;
 use RuntimeException;
 
 class MobilithekRequest
@@ -41,6 +42,7 @@ class MobilithekRequest
 
     /**
      * Read a non-empty `lastModified` cursor from a JSON cache file, or null if absent/invalid.
+     * An undecodable file is logged and treated as absent.
      */
     public static function readCacheLastModified(string $cachePath): ?string
     {
@@ -48,17 +50,13 @@ class MobilithekRequest
             return null;
         }
 
-        $raw = @file_get_contents($cachePath);
-        if (!is_string($raw) || trim($raw) === '') {
-            return null;
-        }
+        $files = Pulp::start()
+            ->pipe(Pulp::srcFile($cachePath))
+            ->pipe(PulpJSON::decodeJSON(['skipExceptions' => true]))
+            ->run();
 
-        $decoded = json_decode($raw, true);
-        if (!is_array($decoded)) {
-            return null;
-        }
-
-        $value = $decoded['lastModified'] ?? null;
+        $content = ($files[0] ?? null)?->content;
+        $value = is_array($content) ? ($content['lastModified'] ?? null) : null;
 
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }

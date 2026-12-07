@@ -2260,13 +2260,16 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-datex-energy",
-                "reference": "7fee2feb95507473694441a7de91fe6f8bd76431"
+                "reference": "ac7bff8cf868a53a5526b70968e13e1c30118814"
             },
             "require": {
                 "ext-json": "*",
                 "mapsight/pulp": "*",
                 "mapsight/pulp-mobilithek": "*",
                 "php": "^8.3"
+            },
+            "suggest": {
+                "mapsight/pulp-json": "Decode GeoJSON files before combineCoincident()"
             },
             "type": "library",
             "autoload": {
@@ -2875,11 +2878,12 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-mobilithek",
-                "reference": "277c20850d4f1895f32d7c16e3ad2e09d8354939"
+                "reference": "63600f47344c45c852a1129416aa564adeaa46f3"
             },
             "require": {
                 "ext-curl": "*",
                 "mapsight/pulp": "*",
+                "mapsight/pulp-json": "*",
                 "php": "^8.3"
             },
             "suggest": {
