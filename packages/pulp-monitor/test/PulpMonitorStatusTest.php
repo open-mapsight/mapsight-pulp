@@ -96,9 +96,68 @@ final class PulpMonitorStatusTest extends PulpMonitorTestCase
 
     public function testFeedsWithoutSamplesMakeTheStatusUnknown(): void
     {
+        // Adding an unchecked feed must not hide an active warning or error.
         $this->feeds->add(new FeedDefinition('example-new', new PulpMonitorTestCheck(), public: true));
+        $this->assertSame('warning', $this->data()->build(true)['status']);
 
-        $this->assertSame('unknown', $this->data()->build(true)['status']);
+        $allOk = new InMemoryMonitorStore();
+        $at = self::time('2027-01-15T10:00:00+00:00');
+        $allOk->record($at, [
+            'example-parking' => new Sample('example-parking', $at, Status::Ok, $at, 10),
+            'example-roadworks' => new Sample('example-roadworks', $at, Status::Ok, $at, 5),
+        ], [
+            'example-parking' => new AlertState(),
+            'example-roadworks' => new AlertState(),
+        ]);
+
+        $status = (new StatusData($this->feeds, $allOk, 900, 86400, static fn(): DateTimeImmutable => self::time('2027-01-15T10:02:00+00:00')))->build(true);
+        $this->assertSame('unknown', $status['status']);
+    }
+
+    public function testHistoryBarAnchorsToGeneratedAtWhenStalled(): void
+    {
+        $store = new InMemoryMonitorStore();
+        $at = self::time('2027-01-15T00:10:00+00:00');
+        $store->record($at, [
+            'example-parking' => new Sample('example-parking', $at, Status::Ok, $at, 10),
+        ], [
+            'example-parking' => new AlertState(),
+        ]);
+
+        // Twelve hours later the last sample belongs in the middle of the 24h bar, not at the right edge.
+        $data = new StatusData(
+            new FeedRegistry([new FeedDefinition('example-parking', new PulpMonitorTestCheck(), public: true)]),
+            $store,
+            900,
+            86400,
+            static fn(): DateTimeImmutable => self::time('2027-01-15T12:10:00+00:00'),
+        );
+        $body = (new StatusPage($data))->handle(new HttpRequest('GET', '/'))->body;
+
+        $this->assertStringContainsString('<rect class="ok" x="24" y="0" width="0.8" height="1"/>', $body);
+        $this->assertStringContainsString('<rect class="none" x="47" y="0" width="0.8" height="1"/>', $body);
+    }
+
+    public function testDisplaysAllTimesInConfiguredTimezone(): void
+    {
+        $berlin = new DateTimeZone('Europe/Berlin');
+        $data = new StatusData($this->feeds, $this->store, 900, 86400, static fn(): DateTimeImmutable => self::time('2027-01-15T10:02:00+00:00'), $berlin);
+
+        $json = $data->build(true);
+        $this->assertSame('2027-01-15T11:02:00+01:00', $json['generatedAt']);
+        $this->assertSame('2027-01-15T11:00:00+01:00', $json['monitor']['lastRun']);
+        $this->assertSame('2027-01-15T10:45:00+01:00', $json['feeds'][0]['updatedAt']);
+
+        $body = (new StatusPage($data))->handle(new HttpRequest('GET', '/'))->body;
+        $this->assertStringContainsString('2027-01-15 11:00 CET', $body);
+        $this->assertStringContainsString('title="2027-01-15 10:45 CET"', $body);
+        $this->assertStringNotContainsString('GMT+', $body);
+    }
+
+    public function testRejectsNonPositiveStaleAfterOrWindow(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new StatusData($this->feeds, $this->store, 0);
     }
 
     public function testServesTheStatusPageWithoutScripts(): void

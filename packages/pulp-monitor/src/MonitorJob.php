@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace OpenMapsight\pulpmonitor;
 
+use OpenMapsight\pulpjobs\Exception\JobFailed;
 use OpenMapsight\pulpjobs\Job;
 use OpenMapsight\pulpjobs\JobContext;
 use OpenMapsight\pulpmonitor\Console\Standalone;
-use RuntimeException;
 
 /**
  * Runs the monitor as a pulp-jobs class job, configured from the same environment as the
@@ -30,7 +30,7 @@ final class MonitorJob implements Job
 
         $context->count('alerts', count($run->sent));
         if ($run->failedAlerts !== []) {
-            throw new RuntimeException(sprintf('Could not send alerts for: %s.', implode(', ', array_keys($run->failedAlerts))));
+            throw new JobFailed(sprintf('Could not send alerts for: %s.', implode(', ', array_keys($run->failedAlerts))));
         }
     }
 }

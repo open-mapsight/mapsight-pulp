@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenMapsight\pulpmonitor;
 
 use DateTimeImmutable;
+use DateTimeZone;
 
 /**
  * An outage or recovery of one feed, with a plain-text subject and body that transports can use.
@@ -39,9 +40,10 @@ final readonly class Alert
         };
     }
 
-    public function text(): string
+    public function text(?DateTimeZone $timezone = null): string
     {
-        $time = static fn(?DateTimeImmutable $time): string => $time?->format('Y-m-d H:i:s T') ?? 'unknown';
+        $zone = $timezone ?? new DateTimeZone(date_default_timezone_get());
+        $time = static fn(?DateTimeImmutable $time): string => $time?->setTimezone($zone)->format('Y-m-d H:i:s T') ?? 'unknown';
         $lines = [sprintf('Feed: %s (%s)', $this->feed->label(), $this->feed->name)];
 
         if ($this->kind === AlertKind::Outage) {

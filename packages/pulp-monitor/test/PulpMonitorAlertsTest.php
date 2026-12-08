@@ -10,12 +10,14 @@ use OpenMapsight\pulpmonitor\AlertKind;
 use OpenMapsight\pulpmonitor\AlertRule;
 use OpenMapsight\pulpmonitor\AlertState;
 use OpenMapsight\pulpmonitor\AlertTracker;
+use OpenMapsight\pulpmonitor\Check\Check;
 use OpenMapsight\pulpmonitor\FeedDefinition;
 use OpenMapsight\pulpmonitor\FeedRegistry;
 use OpenMapsight\pulpmonitor\Monitor;
 use OpenMapsight\pulpmonitor\Observation;
 use OpenMapsight\pulpmonitor\Sample;
 use OpenMapsight\pulpmonitor\Status;
+use OpenMapsight\pulpmonitor\Store\FileMonitorStore;
 use OpenMapsight\pulpmonitor\Store\InMemoryMonitorStore;
 use OpenMapsight\pulpmonitor\Transport\AlertTransport;
 use OpenMapsight\pulpmonitor\Transport\OutboxTransport;
@@ -44,6 +46,7 @@ final class PulpMonitorAlertsTest extends PulpMonitorTestCase
         $error = $evaluate('2027-01-15T08:30:00+00:00');
         $this->assertSame(Status::Error, $error->status);
         $this->assertSame('Last updated 1h 30m ago; the limit is 1h.', $error->message);
+        $this->assertSame('Last updated over 1h ago; the limit is 1h.', $evaluate('2027-01-15T08:59:55+00:00')->message);
 
         $this->assertSame('3 features; at least 5 expected.', $evaluate('2027-01-15T09:59:00+00:00', 3)->message);
         $this->assertSame('The check reported no feature count.', $evaluate('2027-01-15T09:59:00+00:00', null)->message);
@@ -228,6 +231,77 @@ final class PulpMonitorAlertsTest extends PulpMonitorTestCase
         $this->assertSame('[Feed monitor] Error: Ölpreise – Übersicht', iconv_mime_decode((string) preg_replace('/^.*^Subject: (.*?)\r$.*$/ms', '$1', $head), 0, 'UTF-8'));
         $this->assertStringContainsString('Problem: example.geojson is missing.', quoted_printable_decode($body));
         $this->assertSame([], glob($outbox . '/.*.tmp') ?: []);
+        clearstatcache(true, $outbox);
+        $this->assertSame(0, fileperms($outbox) & 0o002, 'The outbox directory must not be world-writable.');
+    }
+
+    public function testAlertAndOutboxFormatAllTimesInOneTimezone(): void
+    {
+        $berlin = new DateTimeZone('Europe/Berlin');
+        $feed = new FeedDefinition('example', new PulpMonitorTestCheck());
+        $sample = new Sample(
+            'example',
+            new DateTimeImmutable('2027-01-15 10:00:00', $berlin),
+            Status::Error,
+            self::time('2027-01-15T07:00:00Z'),
+            10,
+            'stale',
+        );
+        $alert = new Alert(AlertKind::Outage, $feed, $sample, self::time('2027-01-15T09:50:00+01:00'), 3);
+
+        $text = $alert->text($berlin);
+        $this->assertStringContainsString('Failing since: 2027-01-15 09:50:00 CET (3 checks in a row)', $text);
+        $this->assertStringContainsString('Last update: 2027-01-15 08:00:00 CET (2h ago)', $text);
+        $this->assertStringContainsString('Checked at: 2027-01-15 10:00:00 CET', $text);
+        $this->assertStringNotContainsString('GMT+', $text);
+
+        $outbox = $this->directory . '/tz-outbox';
+        $transport = new OutboxTransport($outbox, 'monitor@example.org', ['ops@example.org'], clock: static fn(): DateTimeImmutable => self::time('2027-01-15T09:00:00+00:00'), timezone: $berlin);
+        $transport->send($alert);
+
+        $files = glob($outbox . '/*.eml') ?: [];
+        $this->assertCount(1, $files);
+        $this->assertMatchesRegularExpression('#/20270115T100000-example-outage-[0-9a-f]{8}\.eml$#', $files[0]);
+        $mail = (string) file_get_contents($files[0]);
+        $this->assertStringContainsString("Date: Fri, 15 Jan 2027 10:00:00 +0100\r\n", $mail);
+        $this->assertStringContainsString('Last update: 2027-01-15 08:00:00 CET (2h ago)', quoted_printable_decode($mail));
+    }
+
+    public function testMonitorHoldsStoreLockDuringRun(): void
+    {
+        $stateDir = $this->directory . '/state';
+        $check = new class ($stateDir) implements Check {
+            public bool $locked = false;
+
+            public function __construct(private readonly string $stateDir) {}
+
+            public function observe(): Observation
+            {
+                $handle = fopen($this->stateDir . '/monitor.lock', 'c');
+                if (is_resource($handle)) {
+                    $this->locked = !flock($handle, LOCK_EX | LOCK_NB);
+                    flock($handle, LOCK_UN);
+                    fclose($handle);
+                }
+
+                return new Observation(new DateTimeImmutable('2027-01-15T10:00:00+00:00'), 1);
+            }
+
+            public function countsFeatures(): bool
+            {
+                return true;
+            }
+
+            public function hasTimestamp(): bool
+            {
+                return true;
+            }
+        };
+
+        $monitor = new Monitor(new FeedRegistry([new FeedDefinition('example', $check)]), new FileMonitorStore($stateDir));
+        $monitor->run();
+
+        $this->assertTrue($check->locked, 'Monitor::run() should hold monitor.lock across checks and record().');
     }
 
     public function testOutboxUsesTheFeedsRecipientsAndNeedsSome(): void

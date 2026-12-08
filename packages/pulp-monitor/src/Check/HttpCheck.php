@@ -38,7 +38,8 @@ final readonly class HttpCheck implements Check
         public bool $lastModified = false,
         private ?Closure $fetch = null,
     ) {
-        if (!preg_match('#^https?://#i', $url)) {
+        $parsedUrl = parse_url($url);
+        if (!preg_match('#^https?://#i', $url) || !is_array($parsedUrl) || ($parsedUrl['host'] ?? '') === '' || preg_match('/[\r\n]/', $url) === 1) {
             throw new InvalidArgumentException(sprintf('"%s" is not an http or https URL.', $url));
         }
 
@@ -48,6 +49,12 @@ final readonly class HttpCheck implements Check
 
         if ($expectStatus === [] || $timeout <= 0) {
             throw new InvalidArgumentException('An HTTP check needs expected statuses and a positive timeout.');
+        }
+
+        foreach ($headers as $name => $value) {
+            if (!is_string($name) || !preg_match('/^[!#$%&\'*+\-.^_`|~0-9A-Za-z]+$/', $name) || !is_string($value) || preg_match('/[\r\n]/', $value) === 1) {
+                throw new InvalidArgumentException(sprintf('"%s" is not a valid HTTP header.', is_string($name) ? $name : get_debug_type($name)));
+            }
         }
     }
 
@@ -93,39 +100,15 @@ final readonly class HttpCheck implements Check
     }
 
     /**
-     * @param array<string, string> $headers
+     * Parses the HTTP wrapper header lines from `stream_get_meta_data()['wrapper_data']`. After
+     * redirects the list holds every response; the last status line starts the final one.
      *
      * @return array{status: int, headers: array<string, string>}
+     *
+     * @internal
      */
-    private function streamFetch(string $method, string $url, array $headers, float $timeout): array
+    public static function parseResponseHeaders(mixed $raw): array
     {
-        $lines = ['User-Agent: pulp-monitor'];
-        foreach ($headers as $name => $value) {
-            $lines[] = $name . ': ' . $value;
-        }
-
-        $context = stream_context_create(['http' => [
-            'method' => $method,
-            'header' => implode("\r\n", $lines),
-            'timeout' => $timeout,
-            'ignore_errors' => true,
-            'follow_location' => 1,
-            'max_redirects' => 5,
-        ]]);
-
-        error_clear_last();
-        $handle = @fopen($url, 'rb', false, $context);
-        if ($handle === false) {
-            throw new RuntimeException(error_get_last()['message'] ?? 'the request failed');
-        }
-
-        try {
-            $raw = stream_get_meta_data($handle)['wrapper_data'] ?? [];
-        } finally {
-            fclose($handle);
-        }
-
-        // After redirects the wrapper data holds every response; the last status line starts the final one.
         $status = 0;
         $parsed = [];
         foreach (is_array($raw) ? $raw : [] as $line) {
@@ -147,5 +130,51 @@ final readonly class HttpCheck implements Check
         }
 
         return ['status' => $status, 'headers' => $parsed];
+    }
+
+    /**
+     * @param array<string, string> $headers
+     *
+     * @return array{status: int, headers: array<string, string>}
+     */
+    private function streamFetch(string $method, string $url, array $headers, float $timeout): array
+    {
+        $hasUserAgent = false;
+        $lines = [];
+        foreach ($headers as $name => $value) {
+            if (strcasecmp($name, 'User-Agent') === 0) {
+                $hasUserAgent = true;
+            }
+
+            $lines[] = $name . ': ' . $value;
+        }
+
+        if (!$hasUserAgent) {
+            array_unshift($lines, 'User-Agent: pulp-monitor');
+        }
+
+        $context = stream_context_create(['http' => [
+            'method' => $method,
+            'header' => implode("\r\n", $lines),
+            'timeout' => $timeout,
+            'ignore_errors' => true,
+            'follow_location' => 1,
+            // PHP counts the initial request, so 6 allows up to 5 redirects.
+            'max_redirects' => 6,
+        ]]);
+
+        error_clear_last();
+        $handle = @fopen($url, 'rb', false, $context);
+        if ($handle === false) {
+            throw new RuntimeException(error_get_last()['message'] ?? 'the request failed');
+        }
+
+        try {
+            $raw = stream_get_meta_data($handle)['wrapper_data'] ?? [];
+        } finally {
+            fclose($handle);
+        }
+
+        return self::parseResponseHeaders($raw);
     }
 }

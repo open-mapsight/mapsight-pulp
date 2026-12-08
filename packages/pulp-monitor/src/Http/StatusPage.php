@@ -6,6 +6,7 @@ namespace OpenMapsight\pulpmonitor\Http;
 
 use Closure;
 use DateTimeImmutable;
+use DateTimeZone;
 use Exception;
 use InvalidArgumentException;
 use OpenMapsight\pulpjobs\Http\HttpRequest;
@@ -105,10 +106,12 @@ final readonly class StatusPage
     /**
      * @param array{title?: string, lang?: 'en'|'de', intro?: string} $page Page title, language
      *        (`en` or `de`) and an optional introduction.
+     * @param ?DateTimeZone $timezone Time zone for displayed times (default: `StatusData`'s, or PHP's).
      */
     public function __construct(
         private StatusData $data,
         private array $page = [],
+        private ?DateTimeZone $timezone = null,
     ) {
         $lang = $page['lang'] ?? 'en';
         if (!isset(self::TEXTS[$lang])) {
@@ -149,19 +152,20 @@ final readonly class StatusPage
         $status = $this->data->build(true);
         $e = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $title = $this->page['title'] ?? $this->texts['title'];
-        $hours = intdiv($status['window'], 3600);
+        $hours = max(1, (int) round($status['window'] / 3600));
+        $generatedAt = $this->displayTime($status['generatedAt']) ?? new DateTimeImmutable('now', $this->displayZone());
+        $lastRun = $this->displayTime($status['monitor']['lastRun']);
 
         $summary = $this->texts['summary.' . $status['status']] ?? $this->texts['summary.unknown'];
         if ($status['status'] === 'stalled') {
-            $lastRun = $this->time($status['monitor']['lastRun']);
             $summary = $lastRun instanceof DateTimeImmutable
-                ? sprintf($summary, Format::duration(($this->time($status['generatedAt']) ?? new DateTimeImmutable())->getTimestamp() - $lastRun->getTimestamp()))
+                ? sprintf($summary, Format::duration($generatedAt->getTimestamp() - $lastRun->getTimestamp()))
                 : $this->texts['summary.never'];
         }
 
         $items = '';
         foreach ($status['feeds'] as $feed) {
-            $items .= $this->feedHtml($feed, $status['window'], $hours, $e);
+            $items .= $this->feedHtml($feed, $status['window'], $hours, $generatedAt->getTimestamp(), $e);
         }
 
         $body = sprintf('<h1>%s</h1>', $e($title));
@@ -172,7 +176,6 @@ final readonly class StatusPage
         $body .= sprintf('<p class="summary summary--%s" role="status"><strong>%s</strong></p>', $e($status['status']), $e($summary));
         $body .= $items !== '' ? sprintf('<ul class="feeds">%s</ul>', $items) : sprintf('<p>%s</p>', $e($this->texts['none']));
 
-        $lastRun = $this->time($status['monitor']['lastRun']);
         $body .= '<p class="foot">';
         if ($lastRun instanceof DateTimeImmutable) {
             $body .= sprintf($e($this->texts['checked']), sprintf('<time datetime="%s">%s</time>', $e($lastRun->format(DATE_RFC3339)), $e($lastRun->format('Y-m-d H:i T')))) . ' ';
@@ -204,7 +207,7 @@ final readonly class StatusPage
      * @param array<string, mixed> $feed
      * @param Closure(string): string $e
      */
-    private function feedHtml(array $feed, int $window, int $hours, Closure $e): string
+    private function feedHtml(array $feed, int $window, int $hours, int $end, Closure $e): string
     {
         $status = is_string($feed['status'] ?? null) ? $feed['status'] : 'unknown';
         $html = sprintf(
@@ -219,7 +222,7 @@ final readonly class StatusPage
         }
 
         $facts = '';
-        $updated = $this->time($feed['updatedAt'] ?? null);
+        $updated = $this->displayTime($feed['updatedAt'] ?? null);
         if ($updated instanceof DateTimeImmutable && is_int($feed['age'] ?? null)) {
             $facts .= sprintf(
                 '<div><dt>%s</dt><dd><time datetime="%s" title="%s">%s</time></dd></div>',
@@ -238,7 +241,7 @@ final readonly class StatusPage
             $html .= '<dl>' . $facts . '</dl>';
         }
 
-        return $html . $this->historyHtml($feed['history']['samples'] ?? [], $feed['history']['counts'] ?? [], $window, $hours, $e) . '</li>';
+        return $html . $this->historyHtml($feed['history']['samples'] ?? [], $feed['history']['counts'] ?? [], $window, $hours, $end, $e) . '</li>';
     }
 
     /**
@@ -246,14 +249,13 @@ final readonly class StatusPage
      * @param array<string, int> $counts
      * @param Closure(string): string $e
      */
-    private function historyHtml(array $samples, array $counts, int $window, int $hours, Closure $e): string
+    private function historyHtml(array $samples, array $counts, int $window, int $hours, int $end, Closure $e): string
     {
         $total = array_sum($counts);
         if ($total === 0) {
             return sprintf('<p>%s</p>', $e(sprintf($this->texts['history.empty'], $hours)));
         }
 
-        $end = $this->time($samples[count($samples) - 1]['at'] ?? null)?->getTimestamp() ?? time();
         $start = $end - $window;
         $severity = ['none' => -1, 'ok' => 0, 'warning' => 1, 'error' => 2];
         $buckets = array_fill(0, self::BUCKETS, 'none');
@@ -283,6 +285,16 @@ final readonly class StatusPage
             $rects,
             $e($label),
         );
+    }
+
+    private function displayZone(): DateTimeZone
+    {
+        return $this->timezone ?? $this->data->timezone() ?? new DateTimeZone(date_default_timezone_get());
+    }
+
+    private function displayTime(mixed $value): ?DateTimeImmutable
+    {
+        return $this->time($value)?->setTimezone($this->displayZone());
     }
 
     private function time(mixed $value): ?DateTimeImmutable

@@ -56,7 +56,11 @@ final class FeedRegistry implements IteratorAggregate, Countable
             throw new InvalidFeedDefinition(sprintf('The manifest "%s" is not valid JSON: %s', $path, $exception->getMessage()), 0, $exception);
         }
 
-        $feeds = is_array($manifest) ? ($manifest['feeds'] ?? []) : null;
+        if (!is_array($manifest) || ($manifest !== [] && array_is_list($manifest))) {
+            throw new InvalidFeedDefinition(sprintf('The manifest "%s" must be a JSON object.', $path));
+        }
+
+        $feeds = $manifest['feeds'] ?? [];
         if (!is_array($feeds) || !array_is_list($feeds)) {
             throw new InvalidFeedDefinition(sprintf('The "feeds" of the manifest "%s" must be a list.', $path));
         }

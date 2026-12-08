@@ -6,10 +6,13 @@ namespace OpenMapsight\pulpmonitor\Http;
 
 use Closure;
 use DateTimeImmutable;
+use DateTimeZone;
+use InvalidArgumentException;
 use OpenMapsight\pulpmonitor\FeedDefinition;
 use OpenMapsight\pulpmonitor\FeedRegistry;
 use OpenMapsight\pulpmonitor\Sample;
 use OpenMapsight\pulpmonitor\Status;
+use OpenMapsight\pulpmonitor\Store\FileMonitorStore;
 use OpenMapsight\pulpmonitor\Store\MonitorStore;
 
 /**
@@ -17,8 +20,8 @@ use OpenMapsight\pulpmonitor\Store\MonitorStore;
  * operator views. Reads the store only; it never runs checks.
  *
  * The overall status is `stalled` when the monitor's last run is older than `$staleAfter`, because
- * then the samples no longer say anything about the feeds. Otherwise it is the worst feed status,
- * or `unknown` while a feed has no sample yet.
+ * then the samples no longer say anything about the feeds. Otherwise it is the worst feed status
+ * (`error` or `warning`), `unknown` while a feed has no sample yet, or `ok`.
  */
 final readonly class StatusData
 {
@@ -30,6 +33,7 @@ final readonly class StatusData
      *        Make it a few times the monitor job's interval.
      * @param int $window Seconds of history to summarize.
      * @param ?Closure(): DateTimeImmutable $clock
+     * @param ?DateTimeZone $timezone Time zone for formatted timestamps (default: keep each time's own).
      */
     public function __construct(
         private FeedRegistry $feeds,
@@ -37,8 +41,18 @@ final readonly class StatusData
         private int $staleAfter = 900,
         private int $window = 86400,
         ?Closure $clock = null,
+        private ?DateTimeZone $timezone = null,
     ) {
-        $this->clock = $clock ?? static fn(): DateTimeImmutable => new DateTimeImmutable();
+        if ($staleAfter < 1 || $window < 1) {
+            throw new InvalidArgumentException('The stale limit and history window must be positive.');
+        }
+
+        $this->clock = $clock ?? static fn(): DateTimeImmutable => new DateTimeImmutable('now', $timezone);
+    }
+
+    public function timezone(): ?DateTimeZone
+    {
+        return $this->timezone;
     }
 
     /**
@@ -54,47 +68,53 @@ final readonly class StatusData
      */
     public function build(bool $public): array
     {
-        $now = ($this->clock)();
-        $lastRun = $this->store->lastRunAt();
-        $stalled = !$lastRun instanceof DateTimeImmutable || $now->getTimestamp() - $lastRun->getTimestamp() > $this->staleAfter;
-        $latest = $this->store->latestSamples();
-        $since = $now->modify(sprintf('-%d seconds', $this->window));
+        $build = function () use ($public): array {
+            $now = ($this->clock)();
+            $lastRun = $this->store->lastRunAt();
+            $stalled = !$lastRun instanceof DateTimeImmutable || $now->getTimestamp() - $lastRun->getTimestamp() > $this->staleAfter;
+            $latest = $this->store->latestSamples();
+            $since = $now->modify(sprintf('-%d seconds', $this->window));
 
-        $feeds = [];
-        $statuses = [];
-        $unknown = false;
-        foreach ($this->feeds as $name => $feed) {
-            if ($public && !$feed->public) {
-                continue;
+            $feeds = [];
+            $statuses = [];
+            $unknown = false;
+            foreach ($this->feeds as $name => $feed) {
+                if ($public && !$feed->public) {
+                    continue;
+                }
+
+                $sample = $latest[$name] ?? null;
+                if ($sample instanceof Sample) {
+                    $statuses[] = $sample->status;
+                } else {
+                    $unknown = true;
+                }
+
+                $feeds[] = $this->feed($feed, $sample, $this->store->history($name, $since), $now, $public);
             }
 
-            $sample = $latest[$name] ?? null;
-            if ($sample instanceof Sample) {
-                $statuses[] = $sample->status;
-            } else {
-                $unknown = true;
-            }
+            $worst = Status::worst(...$statuses);
+            $status = match (true) {
+                $stalled => 'stalled',
+                $worst !== Status::Ok => $worst->value,
+                $unknown => 'unknown',
+                default => Status::Ok->value,
+            };
 
-            $feeds[] = $this->feed($feed, $sample, $this->store->history($name, $since), $now, $public);
-        }
-
-        $status = match (true) {
-            $stalled => 'stalled',
-            $unknown => 'unknown',
-            default => Status::worst(...$statuses)->value,
+            return [
+                'generatedAt' => (string) $this->format($now),
+                'status' => $status,
+                'monitor' => [
+                    'lastRun' => $this->format($lastRun),
+                    'stalled' => $stalled,
+                    'staleAfter' => $this->staleAfter,
+                ],
+                'window' => $this->window,
+                'feeds' => $feeds,
+            ];
         };
 
-        return [
-            'generatedAt' => $now->format(DATE_RFC3339),
-            'status' => $status,
-            'monitor' => [
-                'lastRun' => $lastRun?->format(DATE_RFC3339),
-                'stalled' => $stalled,
-                'staleAfter' => $this->staleAfter,
-            ],
-            'window' => $this->window,
-            'feeds' => $feeds,
-        ];
+        return $this->store instanceof FileMonitorStore ? $this->store->withSnapshot($build) : $build();
     }
 
     /**
@@ -114,13 +134,13 @@ final readonly class StatusData
             'title' => $feed->label(),
             'description' => $feed->description,
             'status' => $sample?->status->value ?? 'unknown',
-            'checkedAt' => $sample?->at->format(DATE_RFC3339),
-            'updatedAt' => $sample?->timestamp?->format(DATE_RFC3339),
+            'checkedAt' => $this->format($sample?->at),
+            'updatedAt' => $this->format($sample?->timestamp),
             'age' => $sample?->timestamp instanceof DateTimeImmutable ? max(0, $now->getTimestamp() - $sample->timestamp->getTimestamp()) : null,
             'features' => $sample?->features,
             'history' => [
                 'counts' => $counts,
-                'samples' => array_map(static fn(Sample $entry): array => ['at' => $entry->at->format(DATE_RFC3339), 'status' => $entry->status->value], $history),
+                'samples' => array_map(fn(Sample $entry): array => ['at' => (string) $this->format($entry->at), 'status' => $entry->status->value], $history),
             ],
         ];
 
@@ -137,7 +157,7 @@ final readonly class StatusData
             'paused' => $sample->paused ?? false,
             'details' => $sample->details ?? [],
             'failures' => $state->failures,
-            'failingSince' => $state->since?->format(DATE_RFC3339),
+            'failingSince' => $this->format($state->since),
             'alerting' => $state->alerting,
             'limits' => [
                 'warningAge' => $feed->warningAge,
@@ -145,5 +165,14 @@ final readonly class StatusData
                 'minFeatures' => $feed->minFeatures,
             ],
         ];
+    }
+
+    private function format(?DateTimeImmutable $time): ?string
+    {
+        if (!$time instanceof DateTimeImmutable) {
+            return null;
+        }
+
+        return ($this->timezone instanceof DateTimeZone ? $time->setTimezone($this->timezone) : $time)->format(DATE_RFC3339);
     }
 }

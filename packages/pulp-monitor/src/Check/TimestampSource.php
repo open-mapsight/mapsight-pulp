@@ -16,6 +16,12 @@ use InvalidArgumentException;
  */
 final readonly class TimestampSource
 {
+    /**
+     * Upper bound for Unix timestamps in seconds (year 5138), rejecting millisecond timestamps
+     * such as JS `Date.now()` that would otherwise count as far-future (always fresh) dates.
+     */
+    private const MAX_UNIX_SECONDS = 99_999_999_999;
+
     private function __construct(
         public ?string $member,
     ) {}
@@ -79,19 +85,37 @@ final readonly class TimestampSource
     private function toDateTime(mixed $value): ?DateTimeImmutable
     {
         if (is_int($value) || is_float($value)) {
+            if (is_float($value) && !is_finite($value)) {
+                return null;
+            }
+
+            if ($value < 0 || $value > self::MAX_UNIX_SECONDS) {
+                return null;
+            }
+
             return (new DateTimeImmutable())->setTimestamp((int) $value);
         }
 
-        if (!is_string($value) || trim($value) === '') {
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+        if ($value === '') {
             return null;
         }
 
         if (ctype_digit($value)) {
+            if (strlen($value) > 11 || (int) $value > self::MAX_UNIX_SECONDS) {
+                return null;
+            }
+
             return (new DateTimeImmutable())->setTimestamp((int) $value);
         }
 
-        // Only absolute dates: relative formats such as "now" or "yesterday" would hide a stale feed.
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}/', $value)) {
+        // Only absolute ISO 8601 dates: relative formats such as "now" or "2027-01-15 +10 years"
+        // would hide a stale feed.
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i', $value)) {
             return null;
         }
 

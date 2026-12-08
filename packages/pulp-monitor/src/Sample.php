@@ -73,7 +73,13 @@ final readonly class Sample
         $age = max(0, $at->getTimestamp() - $observation->timestamp->getTimestamp());
         foreach ([[Status::Error, $feed->errorAge], [Status::Warning, $feed->warningAge]] as [$status, $limit]) {
             if ($limit !== null && $age > $limit) {
-                return $sample($status, sprintf('Last updated %s ago; the limit is %s.', Format::duration($age), Format::duration($limit)));
+                $shownAge = Format::duration($age);
+                $shownLimit = Format::duration($limit);
+                if ($shownAge === $shownLimit) {
+                    $shownAge = 'over ' . $shownAge;
+                }
+
+                return $sample($status, sprintf('Last updated %s ago; the limit is %s.', $shownAge, $shownLimit));
             }
         }
 

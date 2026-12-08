@@ -20,6 +20,7 @@ use OpenMapsight\pulpmonitor\Transport\OutboxTransport;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\CommandLoader\FactoryCommandLoader;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -49,28 +50,19 @@ final class Standalone
     {
         $application = new Application('pulp-monitor');
         if (($environment['PULP_JOBS_MANIFEST'] ?? '') === '') {
-            $application->addCommands([new class extends Command {
-                public function __construct()
-                {
-                    parent::__construct('pulp:feeds');
-                }
-
-                protected function execute(InputInterface $input, OutputInterface $output): int
-                {
-                    $output->writeln('<error>Set PULP_JOBS_MANIFEST to the path of the manifest.</error>');
-
-                    return self::FAILURE;
-                }
-            }]);
+            $application->addCommands([
+                self::missingManifestCommand('pulp:feeds'),
+                self::missingManifestCommand('pulp:monitor'),
+            ]);
             $application->setDefaultCommand('pulp:feeds');
 
             return $application;
         }
 
-        $application->addCommands([
-            new MonitorCommand(self::monitor($environment, $workingDirectory)),
-            new FeedsCommand(self::statusData($environment, $workingDirectory)),
-        ]);
+        $application->setCommandLoader(new FactoryCommandLoader([
+            'pulp:monitor' => static fn(): MonitorCommand => new MonitorCommand(self::monitor($environment, $workingDirectory)),
+            'pulp:feeds' => static fn(): FeedsCommand => new FeedsCommand(self::statusData($environment, $workingDirectory)),
+        ]));
         $application->setDefaultCommand('pulp:feeds');
 
         return $application;
@@ -89,7 +81,7 @@ final class Standalone
                 throw new InvalidArgumentException('Set PULP_MONITOR_MAIL_FROM when PULP_MONITOR_OUTBOX is set.');
             }
 
-            $transport = new OutboxTransport($config['outbox'], $config['from'], $config['to']);
+            $transport = new OutboxTransport($config['outbox'], $config['from'], $config['to'], timezone: $config['timezone']);
         }
 
         return new Monitor(
@@ -98,6 +90,7 @@ final class Standalone
             $transport,
             new FileJobStore($config['jobsState']),
             $logger,
+            timezone: $config['timezone'],
         );
     }
 
@@ -108,7 +101,7 @@ final class Standalone
     {
         $config = self::config($environment, $workingDirectory);
 
-        return new StatusData(self::feeds($config), new FileMonitorStore($config['state']), $config['staleAfter']);
+        return new StatusData(self::feeds($config), new FileMonitorStore($config['state']), $config['staleAfter'], timezone: $config['timezone']);
     }
 
     /**
@@ -147,7 +140,7 @@ final class Standalone
     /**
      * @param array<string, string> $environment
      *
-     * @return array{manifest: string, base: string, state: string, jobsState: string, outbox: ?string, from: string, to: list<string>, staleAfter: int}
+     * @return array{manifest: string, base: string, state: string, jobsState: string, outbox: ?string, from: string, to: list<string>, staleAfter: int, timezone: ?DateTimeZone}
      */
     private static function config(array $environment, string $workingDirectory): array
     {
@@ -155,13 +148,19 @@ final class Standalone
             throw new InvalidArgumentException('Set PULP_JOBS_MANIFEST to the path of the manifest.');
         }
 
-        $timezone = $environment['PULP_JOBS_TIMEZONE'] ?? '';
-        if ($timezone !== '') {
+        $timezone = null;
+        $timezoneName = $environment['PULP_JOBS_TIMEZONE'] ?? '';
+        if ($timezoneName !== '') {
             try {
-                date_default_timezone_set((new DateTimeZone($timezone))->getName());
+                $timezone = new DateTimeZone($timezoneName);
             } catch (Exception) {
-                throw new InvalidArgumentException(sprintf('PULP_JOBS_TIMEZONE: "%s" is not a time zone.', $timezone));
+                throw new InvalidArgumentException(sprintf('PULP_JOBS_TIMEZONE: "%s" is not a time zone.', $timezoneName));
             }
+        }
+
+        $staleAfter = Duration::seconds(($environment['PULP_MONITOR_STALE_AFTER'] ?? '') !== '' ? $environment['PULP_MONITOR_STALE_AFTER'] : '15m');
+        if ($staleAfter < 1) {
+            throw new InvalidArgumentException('PULP_MONITOR_STALE_AFTER must be at least 1 second.');
         }
 
         $manifest = self::absolute($environment['PULP_JOBS_MANIFEST'], $workingDirectory);
@@ -178,8 +177,21 @@ final class Standalone
             'outbox' => ($environment['PULP_MONITOR_OUTBOX'] ?? '') !== '' ? self::absolute($environment['PULP_MONITOR_OUTBOX'], $workingDirectory) : null,
             'from' => trim($environment['PULP_MONITOR_MAIL_FROM'] ?? ''),
             'to' => array_values(array_filter(array_map(trim(...), explode(',', $environment['PULP_MONITOR_MAIL_TO'] ?? '')), static fn(string $address): bool => $address !== '')),
-            'staleAfter' => Duration::seconds(($environment['PULP_MONITOR_STALE_AFTER'] ?? '') !== '' ? $environment['PULP_MONITOR_STALE_AFTER'] : '15m'),
+            'staleAfter' => $staleAfter,
+            'timezone' => $timezone,
         ];
+    }
+
+    private static function missingManifestCommand(string $name): Command
+    {
+        return new class ($name) extends Command {
+            protected function execute(InputInterface $input, OutputInterface $output): int
+            {
+                $output->writeln('<error>Set PULP_JOBS_MANIFEST to the path of the manifest.</error>');
+
+                return self::FAILURE;
+            }
+        };
     }
 
     private static function absolute(string $path, string $workingDirectory): string

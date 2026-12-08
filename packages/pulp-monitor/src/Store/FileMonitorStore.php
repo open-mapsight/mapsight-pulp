@@ -18,19 +18,76 @@ use ValueError;
  * - `state.json`: the last run, the latest sample and the alert state of each feed;
  * - `history/<feed>.jsonl`: samples, one JSON object per line, oldest first, for `$keep` seconds.
  */
-final readonly class FileMonitorStore implements MonitorStore
+final class FileMonitorStore implements MonitorStore
 {
+    private int $lockDepth = 0;
+
+    /** @var ?array{ranAt: ?string, samples: array<array-key, mixed>, alerts: array<array-key, mixed>} */
+    private ?array $snapshot = null;
+
     /**
      * @param int $keep Seconds of history to keep (default: one day).
      */
     public function __construct(
-        private string $directory,
-        private int $keep = 86400,
+        private readonly string $directory,
+        private readonly int $keep = 86400,
     ) {}
+
+    /**
+     * Runs `$callback` while holding the store's exclusive lock, so overlapping runs cannot send
+     * duplicate alerts or overwrite each other's state. Re-entrant within the same instance.
+     *
+     * @template T
+     *
+     * @param callable(): T $callback
+     *
+     * @return T
+     */
+    public function withLock(callable $callback): mixed
+    {
+        if ($this->lockDepth > 0) {
+            return $callback();
+        }
+
+        return Files::withLock($this->directory . '/monitor.lock', function () use ($callback): mixed {
+            $this->lockDepth++;
+            $this->snapshot = $this->loadState();
+            try {
+                return $callback();
+            } finally {
+                $this->snapshot = null;
+                $this->lockDepth--;
+            }
+        });
+    }
+
+    /**
+     * Reads `state.json` once for all read calls inside `$callback`, so callers get a consistent
+     * snapshot without re-parsing the file per feed.
+     *
+     * @template T
+     *
+     * @param callable(): T $callback
+     *
+     * @return T
+     */
+    public function withSnapshot(callable $callback): mixed
+    {
+        if ($this->snapshot !== null) {
+            return $callback();
+        }
+
+        $this->snapshot = $this->loadState();
+        try {
+            return $callback();
+        } finally {
+            $this->snapshot = null;
+        }
+    }
 
     public function record(DateTimeImmutable $at, array $samples, array $states): void
     {
-        Files::withLock($this->directory . '/monitor.lock', function () use ($at, $samples, $states): void {
+        $this->withLock(function () use ($at, $samples, $states): void {
             $cutoff = $at->getTimestamp() - $this->keep;
             foreach ($samples as $feed => $sample) {
                 $path = $this->historyPath($feed);
@@ -56,6 +113,7 @@ final readonly class FileMonitorStore implements MonitorStore
                 'samples' => (object) array_intersect_key($latest, $states + $samples),
                 'alerts' => (object) array_map(static fn(AlertState $state): array => $state->toArray(), $states),
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) . "\n");
+            $this->snapshot = null;
         });
     }
 
@@ -117,6 +175,14 @@ final readonly class FileMonitorStore implements MonitorStore
      * @return array{ranAt: ?string, samples: array<array-key, mixed>, alerts: array<array-key, mixed>}
      */
     private function readState(): array
+    {
+        return $this->snapshot ?? $this->loadState();
+    }
+
+    /**
+     * @return array{ranAt: ?string, samples: array<array-key, mixed>, alerts: array<array-key, mixed>}
+     */
+    private function loadState(): array
     {
         $path = $this->directory . '/state.json';
         $state = [];

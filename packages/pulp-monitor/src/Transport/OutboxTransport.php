@@ -6,6 +6,7 @@ namespace OpenMapsight\pulpmonitor\Transport;
 
 use Closure;
 use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 use OpenMapsight\pulpmonitor\Alert;
 use OpenMapsight\pulpmonitor\Files;
@@ -24,6 +25,7 @@ final readonly class OutboxTransport implements AlertTransport
     /**
      * @param list<string> $to Recipients for feeds without their own.
      * @param ?Closure(): DateTimeImmutable $clock
+     * @param ?DateTimeZone $timezone Time zone for dates in headers and body (default: PHP's).
      */
     public function __construct(
         private string $directory,
@@ -31,6 +33,7 @@ final readonly class OutboxTransport implements AlertTransport
         private array $to = [],
         private string $subjectPrefix = '[Feed monitor]',
         ?Closure $clock = null,
+        private ?DateTimeZone $timezone = null,
     ) {
         foreach ([$from, ...$to] as $address) {
             if (!is_string($address) || filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
@@ -38,7 +41,7 @@ final readonly class OutboxTransport implements AlertTransport
             }
         }
 
-        $this->clock = $clock ?? static fn(): DateTimeImmutable => new DateTimeImmutable();
+        $this->clock = $clock ?? static fn(): DateTimeImmutable => new DateTimeImmutable('now', $timezone);
     }
 
     public function send(Alert $alert): void
@@ -49,6 +52,10 @@ final readonly class OutboxTransport implements AlertTransport
         }
 
         $now = ($this->clock)();
+        if ($this->timezone instanceof DateTimeZone) {
+            $now = $now->setTimezone($this->timezone);
+        }
+
         $id = bin2hex(random_bytes(8));
         $domain = substr($this->from, (int) strrpos($this->from, '@') + 1);
         $subject = trim($this->subjectPrefix . ' ' . $alert->subject());
@@ -72,11 +79,11 @@ final readonly class OutboxTransport implements AlertTransport
             $message .= $name . ': ' . str_replace(["\r", "\n"], '', $value) . "\r\n";
         }
 
-        $body = str_replace("\n", "\r\n", str_replace(["\r\n", "\r"], "\n", $alert->text()));
+        $body = str_replace("\n", "\r\n", str_replace(["\r\n", "\r"], "\n", $alert->text($this->timezone)));
         $message .= "\r\n" . quoted_printable_encode($body);
 
         $name = sprintf('%s-%s-%s-%s.eml', $now->format('Ymd\THis'), $alert->feed->name, $alert->kind->value, substr($id, 0, 8));
-        Files::writeAtomically(rtrim($this->directory, '/') . '/' . $name, $message, 0o644);
+        Files::writeAtomically(rtrim($this->directory, '/') . '/' . $name, $message, 0o644, 0o755);
     }
 
     private function encodeHeader(string $value): string

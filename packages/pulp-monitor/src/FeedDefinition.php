@@ -197,9 +197,9 @@ final readonly class FeedDefinition
         $lastModified = $spec['lastModified'] ?? false;
         if (!is_string($spec['url'] ?? null) || !is_string($method) || !is_bool($lastModified)
             || !is_array($status) || !array_is_list($status) || array_filter($status, is_int(...)) !== $status
-            || !is_array($headers) || array_filter($headers, is_string(...)) !== $headers
+            || !is_array($headers) || ($headers !== [] && array_is_list($headers)) || array_filter($headers, is_string(...)) !== $headers
         ) {
-            throw new InvalidArgumentException('the http check needs a "url", and "status" must be codes, "headers" strings and "lastModified" true or false.');
+            throw new InvalidArgumentException('the http check needs a "url", and "status" must be codes, "headers" an object of strings and "lastModified" true or false.');
         }
 
         $timeout = self::duration($spec['timeout'] ?? 10) ?? 10;

@@ -53,7 +53,9 @@ final class FeedsCommand extends Command
                 $feed['status'] . ($feed['paused'] ? ' (job paused)' : '') . ($feed['alerting'] ? ' !' : ''),
                 is_int($feed['age']) ? Format::duration($feed['age']) : '–',
                 $feed['features'] ?? '–',
-                $feed['failures'] > 0 ? sprintf('%d since %s', $feed['failures'], $feed['failingSince']) : '',
+                $feed['failures'] > 0
+                    ? ($feed['failingSince'] !== null ? sprintf('%d since %s', $feed['failures'], $feed['failingSince']) : (string) $feed['failures'])
+                    : '',
                 $feed['job'] ?? '',
                 $feed['message'] ?? '',
             ]);

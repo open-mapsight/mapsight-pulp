@@ -82,6 +82,16 @@ final class PulpMonitorManifestTest extends PulpMonitorTestCase
         $this->assertCount(0, FeedRegistry::fromManifest($this->directory . '/m.json'));
     }
 
+    public function testRejectsNonObjectManifest(): void
+    {
+        $manifest = $this->directory . '/list.json';
+        file_put_contents($manifest, '[{"name": "example"}]');
+
+        $this->expectException(InvalidFeedDefinition::class);
+        $this->expectExceptionMessage('must be a JSON object');
+        FeedRegistry::fromManifest($manifest);
+    }
+
     public function testRejectsFeedsOfUnknownJobs(): void
     {
         $manifest = $this->directory . '/m.json';
@@ -138,7 +148,10 @@ final class PulpMonitorManifestTest extends PulpMonitorTestCase
         yield 'minFeatures without counts' => [['name' => 'a', 'check' => $file, 'minFeatures' => 1], '"minFeatures" needs a check that counts features'];
         yield 'age without timestamp' => [['name' => 'a', 'check' => ['type' => 'http', 'url' => 'https://data.example.org/'], 'errorAge' => '1h'], 'its check reports no timestamp'];
         yield 'http url' => [['name' => 'a', 'check' => ['type' => 'http', 'url' => 'ftp://data.example.org/']], 'is not an http or https URL'];
+        yield 'http url without host' => [['name' => 'a', 'check' => ['type' => 'http', 'url' => 'https://']], 'is not an http or https URL'];
         yield 'http method' => [['name' => 'a', 'check' => ['type' => 'http', 'url' => 'https://data.example.org/', 'method' => 'POST']], 'An HTTP check uses GET or HEAD.'];
+        yield 'http headers list' => [['name' => 'a', 'check' => ['type' => 'http', 'url' => 'https://data.example.org/', 'headers' => ['Accept: application/json']]], '"headers" an object of strings'];
+        yield 'http header newline' => [['name' => 'a', 'check' => ['type' => 'http', 'url' => 'https://data.example.org/', 'headers' => ['Accept' => "text/plain\r\nX-Bad: 1"]]], 'is not a valid HTTP header'];
         yield 'alert key' => [['name' => 'a', 'check' => $file, 'alert' => ['afterChecks' => 3]], '"alert" has unknown keys: afterChecks.'];
         yield 'alert on ok' => [['name' => 'a', 'check' => $file, 'alert' => ['on' => 'ok']], 'An alert is raised on "warning" or "error"'];
         yield 'alert after' => [['name' => 'a', 'check' => $file, 'alert' => ['after' => 0]], 'at least one failed sample'];

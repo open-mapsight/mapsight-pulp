@@ -28,6 +28,7 @@ final class InMemoryMonitorStore implements MonitorStore
             $this->samples[$feed][] = $sample;
         }
 
+        $this->samples = array_intersect_key($this->samples, $states + $samples);
         $this->states = $states;
     }
 

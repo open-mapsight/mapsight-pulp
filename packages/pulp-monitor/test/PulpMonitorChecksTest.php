@@ -34,11 +34,17 @@ final class PulpMonitorChecksTest extends PulpMonitorTestCase
         $this->assertSame('a.geojson has no timestamp (member:missing).', (new GeoJsonFileCheck([$path], TimestampSource::member('missing')))->observe()->failure);
     }
 
-    public function testGeoJsonIgnoresRelativeDatesInMembers(): void
+    public function testGeoJsonIgnoresRelativeAndMillisecondTimestampsInMembers(): void
     {
-        $path = $this->writeGeoJson('a.geojson', 1, ['buildTimestamp' => 'now']);
+        foreach (['now', '2027-01-15 +10 years', 1_800_000_000_000, '1800000000000', '99999999999999999999', -1] as $bad) {
+            $path = $this->writeGeoJson('a.geojson', 1, ['buildTimestamp' => $bad]);
 
-        $this->assertSame('a.geojson has no timestamp (member:buildTimestamp).', (new GeoJsonFileCheck([$path], TimestampSource::member('buildTimestamp')))->observe()->failure);
+            $this->assertSame(
+                'a.geojson has no timestamp (member:buildTimestamp).',
+                (new GeoJsonFileCheck([$path], TimestampSource::member('buildTimestamp')))->observe()->failure,
+                'Expected member timestamp to be rejected: ' . var_export($bad, true),
+            );
+        }
     }
 
     public function testGeoJsonAcceptsAByteOrderMark(): void
@@ -112,6 +118,45 @@ final class PulpMonitorChecksTest extends PulpMonitorTestCase
 
         $offline = new HttpCheck('https://data.example.org/x', fetch: static fn(): never => throw new RuntimeException('connection refused'));
         $this->assertSame('No response from data.example.org: connection refused', $offline->observe()->failure);
+    }
+
+    public function testHttpParsesWrapperHeadersAcrossRedirects(): void
+    {
+        $parsed = HttpCheck::parseResponseHeaders([
+            'HTTP/1.1 301 Moved Permanently',
+            'Location: https://data.example.org/final',
+            'Last-Modified: Mon, 01 Jan 2024 00:00:00 GMT',
+            'HTTP/1.1 200 OK',
+            'Content-Type: application/json',
+            'Last-Modified: Fri, 15 Jan 2027 08:00:00 GMT',
+        ]);
+
+        $this->assertSame(200, $parsed['status']);
+        $this->assertSame([
+            'content-type' => 'application/json',
+            'last-modified' => 'Fri, 15 Jan 2027 08:00:00 GMT',
+        ], $parsed['headers']);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('the response had no status line');
+        HttpCheck::parseResponseHeaders(['X-Only-Header: yes']);
+    }
+
+    public function testHttpRejectsMalformedUrlsAndHeaders(): void
+    {
+        foreach ([
+            static fn(): HttpCheck => new HttpCheck('https://'),
+            static fn(): HttpCheck => new HttpCheck("https://data.example.org/\r\nX-Injected: 1"),
+            static fn(): HttpCheck => new HttpCheck('https://data.example.org/', headers: ['Bad Header' => '1']),
+            static fn(): HttpCheck => new HttpCheck('https://data.example.org/', headers: ['Accept' => "text/plain\r\nX-Injected: 1"]),
+        ] as $case) {
+            try {
+                $case();
+                $this->fail('Expected InvalidArgumentException.');
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     public function testFormatsDurations(): void

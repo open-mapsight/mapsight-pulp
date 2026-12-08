@@ -8,6 +8,7 @@ use OpenMapsight\pulpmonitor\AlertState;
 use OpenMapsight\pulpmonitor\Sample;
 use OpenMapsight\pulpmonitor\Status;
 use OpenMapsight\pulpmonitor\Store\FileMonitorStore;
+use OpenMapsight\pulpmonitor\Store\InMemoryMonitorStore;
 
 final class PulpMonitorStoreTest extends PulpMonitorTestCase
 {
@@ -64,5 +65,40 @@ final class PulpMonitorStoreTest extends PulpMonitorTestCase
 
         $this->assertEquals($sample, Sample::fromArray($sample->toArray()));
         $this->assertSame(3600, $sample->age());
+    }
+
+    public function testSnapshotReadsStateOnce(): void
+    {
+        $store = new FileMonitorStore($this->directory . '/state');
+        $first = new Sample('example', self::time('2027-01-15T10:00:00+00:00'), Status::Ok);
+        $store->record($first->at, ['example' => $first], ['example' => new AlertState()]);
+
+        $store->withSnapshot(function () use ($store, $first): void {
+            $this->assertEquals($first->at, $store->lastRunAt());
+
+            // Another writer updates state.json mid-snapshot.
+            $second = new Sample('example', self::time('2027-01-15T10:05:00+00:00'), Status::Error);
+            (new FileMonitorStore($this->directory . '/state'))->record($second->at, ['example' => $second], ['example' => new AlertState(1, $second->at, true)]);
+
+            $this->assertSame(Status::Ok, $store->latestSamples()['example']->status);
+            $this->assertFalse($store->alertState('example')->alerting);
+        });
+
+        $this->assertSame(Status::Error, $store->latestSamples()['example']->status);
+        $this->assertTrue($store->alertState('example')->alerting);
+    }
+
+    public function testInMemoryStoreDropsRemovedFeeds(): void
+    {
+        $store = new InMemoryMonitorStore();
+        $first = new Sample('example', self::time('2027-01-15T10:00:00+00:00'), Status::Ok);
+        $other = new Sample('other', self::time('2027-01-15T10:00:00+00:00'), Status::Error);
+        $store->record($first->at, ['example' => $first, 'other' => $other], ['example' => new AlertState(), 'other' => new AlertState(1, $first->at, true)]);
+
+        $second = new Sample('example', self::time('2027-01-15T10:05:00+00:00'), Status::Ok);
+        $store->record($second->at, ['example' => $second], ['example' => new AlertState()]);
+
+        $this->assertSame(['example'], array_keys($store->latestSamples()));
+        $this->assertEquals(new AlertState(), $store->alertState('other'));
     }
 }

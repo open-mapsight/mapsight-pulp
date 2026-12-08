@@ -127,7 +127,7 @@ Schedule it with pulp-jobs, either as the class job above or as a script:
 { "name": "monitor", "script": "vendor/mapsight/pulp-monitor/bin/pulp-monitor", "arguments": ["pulp:monitor"], "calendar": "*:0/5" }
 ```
 
-As a class job, the run history shows how many feeds were ok, warning or error, and how many alerts went out.
+As a class job, the run history shows how many feeds were ok, warning or error, and how many alerts went out. When scheduling `pulp-monitor` as a script job, set `PULP_JOBS_MANIFEST` (and any other path variables) to absolute paths, because `pulp-jobs` runs scripts with the script's directory as working directory.
 
 The `pulp-monitor` binary and `MonitorJob` read the same environment as `pulp-jobs`:
 
