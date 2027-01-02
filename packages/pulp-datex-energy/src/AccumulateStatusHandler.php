@@ -31,15 +31,7 @@ class AccumulateStatusHandler extends AbstractHandler
         }
 
         $publication = GeoJsonHandler::publicationFromFile($file);
-        $validPublication = false;
-        foreach (DatexEnergySitesBuilder::payloadItems($publication) as $payload) {
-            if (is_array($payload['aegiEnergyInfrastructureStatusPublication'] ?? null)
-                || isset($payload['energyInfrastructureSiteStatus'])) {
-                $validPublication = true;
-                break;
-            }
-        }
-        if (!$validPublication) {
+        if (DatexEnergyStatus::statusPublications($publication) === []) {
             throw new RuntimeException('DATEX Energy packet has no status publication');
         }
         $this->cache ??= $this->readCache();
@@ -50,7 +42,8 @@ class AccumulateStatusHandler extends AbstractHandler
             $this->cache,
             DatexEnergyStatus::extractPointStatuses($publication),
             DatexEnergyStatus::packetType($publication, (string) ($file->httpType ?? '')),
-            $lastModified
+            $lastModified,
+            DatexEnergyStatus::publicationTime($publication)
         );
         $this->hasPacket = true;
     }
@@ -96,6 +89,14 @@ class AccumulateStatusHandler extends AbstractHandler
             throw new RuntimeException('DATEX Energy status cache path must not be empty');
         }
 
+        // The rename changes the leaf. Each mkdir also changes its parent,
+        // up to and including the first directory that already exists.
+        $directory = dirname($path);
+        $directories = [$directory];
+        while (!is_dir($directory) && dirname($directory) !== $directory) {
+            $directory = dirname($directory);
+            $directories[] = $directory;
+        }
         \OpenMapsight\Pulp::ensureDirectory(dirname($path));
 
         // A failed download/parse never commits a partial run. Rename keeps readers
@@ -110,13 +111,47 @@ class AccumulateStatusHandler extends AbstractHandler
                 throw new RuntimeException('Unable to set DATEX Energy status cache permissions');
             }
             $json = json_encode($cache, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-            if (file_put_contents($temporary, $json) !== strlen($json) || !rename($temporary, $path)) {
+            if (file_put_contents($temporary, $json) !== strlen($json)) {
                 throw new RuntimeException('Unable to write DATEX Energy status cache');
+            }
+            $stream = fopen($temporary, 'rb');
+            if ($stream === false) {
+                throw new RuntimeException('Unable to open DATEX Energy status cache for sync');
+            }
+            try {
+                if (!fsync($stream)) {
+                    throw new RuntimeException('Unable to sync DATEX Energy status cache');
+                }
+            } finally {
+                fclose($stream);
+            }
+            if (!rename($temporary, $path)) {
+                throw new RuntimeException('Unable to write DATEX Energy status cache');
+            }
+            if (PHP_OS_FAMILY !== 'Windows') {
+                foreach ($directories as $directory) {
+                    $this->syncDirectory($directory);
+                }
             }
         } finally {
             if (is_file($temporary)) {
                 unlink($temporary);
             }
+        }
+    }
+
+    protected function syncDirectory(string $path): void
+    {
+        $directory = fopen($path, 'r');
+        if ($directory === false) {
+            throw new RuntimeException('Unable to open DATEX Energy cache directory for sync');
+        }
+        try {
+            if (!fsync($directory)) {
+                throw new RuntimeException('Unable to sync DATEX Energy cache directory');
+            }
+        } finally {
+            fclose($directory);
         }
     }
 }

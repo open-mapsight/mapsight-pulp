@@ -131,7 +131,7 @@ class PulpDatexEnergy
     }
 
     /**
-     * @param array<string, array{evseId: string, status: string, lastUpdated: string, siteId: string, stationId: string}> $statusByEvse
+     * @param array<string, array{evseId: string, status: string, lastUpdated: string, publicationTime?: string, siteId: string, stationId: string}> $statusByEvse
      */
     public static function mergeStatus(array $statusByEvse): MergeStatusHandler
     {
@@ -140,7 +140,7 @@ class PulpDatexEnergy
 
     /**
      * @param array<string, mixed> $publication
-     * @return list<array{evseId: string, status: string, lastUpdated: string, siteId: string, stationId: string}>
+     * @return list<array{evseId: string, status: string, lastUpdated: string, publicationTime?: string, siteId: string, stationId: string}>
      */
     public static function extractPointStatuses(array $publication): array
     {
@@ -149,12 +149,12 @@ class PulpDatexEnergy
 
     /**
      * @param array<string, mixed> $cache
-     * @param list<array{evseId: string, status: string, lastUpdated: string, siteId: string, stationId: string}> $points
+     * @param list<array{evseId: string, status: string, lastUpdated: string, publicationTime?: string, siteId: string, stationId: string}> $points
      * @return array<string, mixed>
      */
-    public static function applyPacketToCache(array $cache, array $points, string $packetType, string $lastModified): array
+    public static function applyPacketToCache(array $cache, array $points, string $packetType, string $lastModified, string $publicationTime = ''): array
     {
-        return DatexEnergyStatus::applyPacketToCache($cache, $points, $packetType, $lastModified);
+        return DatexEnergyStatus::applyPacketToCache($cache, $points, $packetType, $lastModified, $publicationTime);
     }
 
     /**
@@ -203,7 +203,7 @@ class PulpDatexEnergy
 
     /**
      * @param array<string, mixed> $featureCollection
-     * @param array<string, array{evseId: string, status: string, lastUpdated: string, siteId: string, stationId: string}> $statusByEvse
+     * @param array<string, array{evseId: string, status: string, lastUpdated: string, publicationTime?: string, siteId: string, stationId: string}> $statusByEvse
      * @return array{featureCollection: array<string, mixed>, matched: int, unmatched: int}
      */
     public static function mergeStatusIntoFeatureCollection(array $featureCollection, array $statusByEvse): array

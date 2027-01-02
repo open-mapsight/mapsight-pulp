@@ -2,6 +2,15 @@
 
 All notable changes to `mapsight/pulp-datex-energy` are documented here.
 
+## Unreleased
+
+### Fixed
+
+- Preserve newer/newly added points across delayed snapshots and ignore packets
+  older than the latest snapshot publication watermark when publication times exist.
+- Expose latest publication time separately from a transport's pull cursor.
+- Sync cache file and directory replacements before a push worker acknowledges work.
+
 ## 1.2.0 - 2026-12-07
 
 ### Added

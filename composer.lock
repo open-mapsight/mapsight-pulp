@@ -2926,7 +2926,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-mobilithek",
-                "reference": "277c20850d4f1895f32d7c16e3ad2e09d8354939"
+                "reference": "e78cbb1d11025a80060f481e46be023ca0334d87"
             },
             "require": {
                 "ext-curl": "*",
@@ -2934,6 +2934,7 @@
                 "php": "^8.3"
             },
             "suggest": {
+                "ext-pdo_sqlite": "Durable SQLite push inbox support",
                 "mapsight/pulp-cache": "Cache Mobilithek subscription responses"
             },
             "type": "library",

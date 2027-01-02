@@ -110,6 +110,9 @@ Pulp::start()
 ```
 
 A `SNAPSHOT` packet replaces the EVSE cache. A `DELTA` packet upserts by EVSE ID.
+Each point keeps the latest publication time that confirmed its presence. The
+station’s `lastUpdated` determines which status value to keep. Publications older
+than the last snapshot are ignored, even in a packet with newer publications.
 
 To keep an on-disk accumulator across runs (and to ignore 304/204 packets):
 
