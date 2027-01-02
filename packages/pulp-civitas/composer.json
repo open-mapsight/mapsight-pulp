@@ -1,0 +1,49 @@
+{
+    "name": "mapsight/pulp-civitas",
+    "description": "Protected SensorThings sources and explicit GeoJSON projection for Pulp pipelines.",
+    "type": "library",
+    "keywords": [
+        "mapsight",
+        "pulp",
+        "sensorthings",
+        "civitas",
+        "geojson"
+    ],
+    "homepage": "https://github.com/open-mapsight/mapsight-pulp",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Paul Golmann",
+            "email": "mail@pje-web.de",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
+        "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-civitas"
+    },
+    "require": {
+        "php": "^8.3",
+        "guzzlehttp/guzzle": "^7.8",
+        "mapsight/pulp": "*"
+    },
+    "autoload": {
+        "classmap": [
+            "PulpCivitas.php"
+        ],
+        "psr-4": {
+            "OpenMapsight\\pulpcivitas\\": "src"
+        }
+    },
+    "archive": {
+        "exclude": [
+            "*",
+            ".*",
+            "!/src/*",
+            "!/PulpCivitas.php",
+            "!/README.md",
+            "!/CHANGELOG.md",
+            "!/LICENSE"
+        ]
+    }
+}

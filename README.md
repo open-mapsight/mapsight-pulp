@@ -6,6 +6,7 @@ Monorepo for Pulp packages - a stream-based file processing library for PHP, ins
 
 - **[pulp](packages/pulp):** Core library providing the stream-based processing engine.
 - **[pulp-cache](packages/pulp-cache):** Generic caching helpers for Pulp pipelines.
+- **[pulp-civitas](packages/pulp-civitas):** Protected SensorThings sources and explicit GeoJSON projection for Pulp pipelines.
 - **[pulp-jobs](packages/pulp-jobs):** Scheduled and on-demand jobs for pipelines, scripts and console commands, with run history, pause and overlap protection. Runs under systemd timers, cron or Symfony Scheduler.
 - **[pulp-laravel](packages/pulp-laravel):** Runs Pulp jobs in Laravel: scheduler, queue, Artisan and database run history.
 - **[pulp-gtfs](packages/pulp-gtfs):** GTFS helpers for generating stops and lines GeoJSON.

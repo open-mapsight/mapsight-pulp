@@ -36,6 +36,9 @@
         <testsuite name="pulp-cache">
             <directory>packages/pulp-cache/test</directory>
         </testsuite>
+        <testsuite name="pulp-civitas">
+            <directory>packages/pulp-civitas/test</directory>
+        </testsuite>
         <testsuite name="pulp-concert">
             <directory>packages/pulp-concert/test</directory>
         </testsuite>

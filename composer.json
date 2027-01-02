@@ -35,6 +35,7 @@
         "mapsight/geojson-reproject": "@dev",
         "mapsight/pulp": "@dev",
         "mapsight/pulp-cache": "@dev",
+        "mapsight/pulp-civitas": "@dev",
         "mapsight/pulp-concert": "@dev",
         "mapsight/pulp-datex-energy": "@dev",
         "mapsight/pulp-datex-fuel": "@dev",
