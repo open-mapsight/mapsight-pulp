@@ -2926,10 +2926,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/pulp-mapsight",
-                "reference": "aabae21fd992ff92a0bde81c16ea8b65fb84c008"
+                "reference": "16a27bf9fc798c2a31844ba821c2b15d56fc7b64"
             },
             "require": {
                 "ext-json": "*",
+                "guzzlehttp/psr7": "^2.7",
                 "mapsight/pulp": "*",
                 "php": "^8.3"
             },

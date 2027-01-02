@@ -24,6 +24,7 @@
     "require": {
         "php": "^8.3",
         "ext-json": "*",
+        "guzzlehttp/psr7": "^2.7",
         "mapsight/pulp": "*"
     },
     "suggest": {

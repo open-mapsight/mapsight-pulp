@@ -78,6 +78,43 @@ final class PulpMapsightTest extends TestCase
         ], $res[1]->content);
     }
 
+    public function testGroupsOnlyMatchingOriginsAndResolvesRelativePaths(): void
+    {
+        $config = ['featureSources' => [
+            'plain' => ['url' => 'feeds/parks.geojson?v=1#map'],
+            'dot' => ['url' => './feeds/parks.geojson?v=1'],
+            'parent' => ['url' => 'tmp/../feeds/parks.geojson?v=1'],
+            'default' => ['url' => 'https://WWW.example.org:443/feeds/parks.geojson?v=1'],
+            'http' => ['url' => 'http://www.example.org/feeds/parks.geojson?v=1'],
+            'port' => ['url' => 'https://www.example.org:8443/feeds/parks.geojson?v=1'],
+            'network' => ['url' => '//www.example.org:8443/feeds/parks.geojson?v=1'],
+        ]];
+        $files = Pulp::start()
+            ->pipe(Pulp::src(self::file('config.json', $config)))
+            ->pipe(PulpMapsight::configFeatureSources('https://www.example.org'))
+            ->run();
+
+        self::assertCount(1, $files);
+        self::assertSame('https://www.example.org/feeds/parks.geojson?v=1', $files[0]->content['url']);
+        self::assertSame(['plain', 'dot', 'parent', 'default'], $files[0]->content['featureSourceIds']);
+    }
+
+    public function testNonDefaultOriginPortIsRequiredAndPreserved(): void
+    {
+        $config = ['featureSources' => [
+            'matching' => ['url' => '//example.org:8443/parks'],
+            'default' => ['url' => 'https://example.org/parks'],
+        ]];
+        $files = Pulp::start()
+            ->pipe(Pulp::src(self::file('config.json', $config)))
+            ->pipe(PulpMapsight::configFeatureSources('https://example.org:8443'))
+            ->run();
+
+        self::assertCount(1, $files);
+        self::assertSame('https://example.org:8443/parks', $files[0]->content['url']);
+        self::assertSame(['matching'], $files[0]->content['featureSourceIds']);
+    }
+
     public function testMergesConfigsFromWrapperDocumentsAndFiltersTypes(): void
     {
         $page = static fn(array $configs): array => ['sections' => array_map(

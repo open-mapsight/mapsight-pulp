@@ -25,9 +25,13 @@ class ConfigFeatureSourcesHandler extends AbstractHandler
     public function onFile(File $file): void
     {
         $origin = rtrim((string) $this->cp->origin, '/');
-        $host = parse_url($origin, PHP_URL_HOST);
-        if (!is_string($host) || $host === '') {
+        $parts = parse_url($origin);
+        if (empty($parts['host'])) {
             throw new RuntimeException('Origin "' . $origin . '" has no host');
+        }
+        if (!in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            || isset($parts['user']) || isset($parts['path']) || isset($parts['query']) || isset($parts['fragment'])) {
+            throw new RuntimeException('Expected an HTTP(S) origin with only a scheme, host and optional port.');
         }
 
         $data = $file->content;
@@ -53,7 +57,7 @@ class ConfigFeatureSourcesHandler extends AbstractHandler
         $localPaths = is_array($options['localPaths'] ?? null) ? $options['localPaths'] : null;
 
         foreach ($configs as $config) {
-            foreach (FeatureSources::fromConfig($config, $host, $types) as $path => $source) {
+            foreach (FeatureSources::fromConfig($config, $origin, $types) as $path => $source) {
                 if (!isset($this->sources[$path])) {
                     $this->sources[$path] = [
                         'url' => $origin . $path,

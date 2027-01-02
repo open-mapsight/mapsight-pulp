@@ -26,7 +26,7 @@ composer require mapsight/pulp-mapsight
 ]
 ```
 
-`featureSourceIds` lists every source in `featureSources` with that URL. `titles` are the `metaData.title` of the `map.layers` whose `options.source.options.featureSourceId` names one of them. Sources found in several configs are emitted once. Relative URLs resolve against the origin, and sources on other hosts are skipped.
+`featureSourceIds` lists every source in `featureSources` with that URL. `titles` are the `metaData.title` of the `map.layers` whose `options.source.options.featureSourceId` names one of them. Sources found in several configs are emitted once. Relative URLs resolve against the origin, and only sources with the same scheme, host and effective port are included.
 
 ```php
 use OpenMapsight\Pulp;
@@ -51,8 +51,8 @@ Options:
 
 ## Low-Level Helpers
 
-`OpenMapsight\pulpmapsight\FeatureSources` exposes pure static helpers:
+`OpenMapsight\pulpmapsight\FeatureSources` exposes pure static helpers. Pass an HTTP(S) origin such as `https://www.example.org`. A bare hostname defaults to HTTPS.
 
-- `FeatureSources::fromConfig($config, $host, $types)`
+- `FeatureSources::fromConfig($config, $origin, $types)`
 - `FeatureSources::resolveLocalPath($path, $localPaths)`
-- `FeatureSources::path($url, $host)`
+- `FeatureSources::path($url, $origin)`

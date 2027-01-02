@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace OpenMapsight\pulpmapsight;
 
+use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
+use InvalidArgumentException;
+
 /**
  * Feature sources in Mapsight config: the JSON object passed to `create()` or `browserEmbed()`.
  */
 final class FeatureSources
 {
     /**
-     * Sources of a decoded Mapsight config on `$host` (or relative), keyed by
+     * Sources of a decoded Mapsight config on the given origin (or relative), keyed by
      * path with query, with their feature source ids and the titles of the
      * map layers showing them.
      *
@@ -90,23 +94,29 @@ final class FeatureSources
     }
 
     /**
-     * Path with query of a URL on `$host`, or of a relative URL; null for
-     * other hosts and schemes.
+     * Resolve against an HTTP(S) origin. A bare host passed to the low-level
+     * helpers defaults to HTTPS.
      */
     public static function path(string $url, string $host): ?string
     {
-        $parts = parse_url($url);
-        if ($parts === false || !str_starts_with((string) ($parts['path'] ?? ''), '/')) {
+        try {
+            $origin = new Uri(str_contains($host, '://') ? $host : 'https://' . $host);
+            $reference = new Uri($url);
+            if ($reference->getPath() === '' || $reference->getUserInfo() !== '') {
+                return null;
+            }
+            $resolved = UriResolver::resolve($origin, $reference);
+        } catch (InvalidArgumentException) {
             return null;
         }
-        if (isset($parts['host']) && strcasecmp($parts['host'], $host) !== 0) {
-            return null;
-        }
-        if (isset($parts['scheme']) && !in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
+        if (!in_array($origin->getScheme(), ['http', 'https'], true) || $origin->getHost() === ''
+            || $resolved->getScheme() !== $origin->getScheme()
+            || $resolved->getHost() !== $origin->getHost()
+            || $resolved->getPort() !== $origin->getPort()) {
             return null;
         }
 
-        return $parts['path'] . (isset($parts['query']) ? '?' . $parts['query'] : '');
+        return $resolved->getPath() . ($resolved->getQuery() !== '' ? '?' . $resolved->getQuery() : '');
     }
 
     /**

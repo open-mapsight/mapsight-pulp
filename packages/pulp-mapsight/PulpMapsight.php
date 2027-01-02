@@ -18,8 +18,8 @@ class PulpMapsight
      * source, plus `'file' => ?string` when `localPaths` is set. Sources found
      * in several configs are emitted once; without any, nothing is emitted.
      *
-     * Relative URLs resolve against `$origin`; sources on other hosts are
-     * skipped.
+     * Relative URLs resolve against `$origin`; only sources with the same
+     * scheme, host and effective port are included.
      *
      * ## Options
      * * `extractConfigs`: callable `fn(array $data, File $file): iterable<array<string, mixed>>`
