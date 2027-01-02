@@ -133,4 +133,92 @@ class FileTest extends TestCase
         $f->content = ['not streamable'];
         $f->stream();
     }
+
+    public function testSetContentPathReplacesBackingFileAndPreservesMetadata(): void
+    {
+        $tmp1 = tempnam(sys_get_temp_dir(), 'pulp-file-test-');
+        $tmp2 = tempnam(sys_get_temp_dir(), 'pulp-file-test-');
+        $this->assertIsString($tmp1);
+        $this->assertIsString($tmp2);
+        file_put_contents($tmp1, 'first');
+        file_put_contents($tmp2, 'second');
+
+        $f = File::fromPath($tmp1, 'data.txt', true);
+        $f->customTag = 'keep-me';
+
+        $this->assertTrue($f->isPathBacked());
+        $this->assertFalse($f->hasStringContent());
+        $this->assertSame($tmp1, $f->getContentPath());
+
+        $f->setContentPath($tmp2, true);
+
+        $this->assertFileDoesNotExist($tmp1);
+        $this->assertFileExists($tmp2);
+        $this->assertTrue($f->isPathBacked());
+        $this->assertSame($tmp2, $f->getContentPath());
+        $this->assertSame('keep-me', $f->customTag);
+        $this->assertSame('second', $f->content);
+
+        unset($f);
+        gc_collect_cycles();
+
+        $this->assertFileDoesNotExist($tmp2);
+    }
+
+    public function testSetContentPathWithTheOwnedPathKeepsTheBackingFile(): void
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'pulp-file-test-');
+        $this->assertIsString($tmp);
+        file_put_contents($tmp, 'owned');
+
+        $f = File::fromPath($tmp, 'data.txt', true);
+        $clone = clone $f;
+
+        $f->setContentPath($tmp, true);
+        $this->assertFileExists($tmp);
+
+        unset($clone);
+        gc_collect_cycles();
+        $this->assertFileExists($tmp);
+        $this->assertSame('owned', $f->content);
+
+        unset($f);
+        gc_collect_cycles();
+        $this->assertFileDoesNotExist($tmp);
+    }
+
+    public function testSetContentPathCanReleaseOwnershipOfTheOwnedPath(): void
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'pulp-file-test-');
+        $this->assertIsString($tmp);
+        file_put_contents($tmp, 'owned');
+
+        try {
+            $f = File::fromPath($tmp, 'data.txt', true);
+            $f->setContentPath($tmp);
+
+            unset($f);
+            gc_collect_cycles();
+            $this->assertFileExists($tmp);
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
+    public function testSettingStringContentClearsPathBackedState(): void
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'pulp-file-test-');
+        $this->assertIsString($tmp);
+        file_put_contents($tmp, 'disk');
+
+        $f = File::fromPath($tmp, 'data.txt', true);
+        $this->assertTrue($f->isPathBacked());
+
+        $f->content = 'memory';
+
+        $this->assertFalse($f->isPathBacked());
+        $this->assertTrue($f->hasStringContent());
+        $this->assertNull($f->getContentPath());
+        $this->assertFileDoesNotExist($tmp);
+    }
 }

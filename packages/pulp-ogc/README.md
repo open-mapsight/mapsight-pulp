@@ -3,7 +3,7 @@
 Read OGC Web Feature Services (WFS) as GeoJSON in Pulp pipelines. The client pages
 through a feature type and only returns a collection once every page has arrived
 and the server's reported feature count matches. It reports server exceptions with
-their OGC code and enforces request limits. Requires PHP 8.2 or later.
+their OGC code and enforces request limits. Requires PHP 8.3 or later.
 
 ## Installation
 

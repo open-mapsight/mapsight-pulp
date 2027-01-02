@@ -2,7 +2,14 @@
 
 All notable changes to `mapsight/pulp-gtfs` are documented here.
 
-## Unreleased
+## 1.3.0 - 2026-12-07
+
+### Changed
+
+- Ship the MIT license text (`LICENSE`) with the package.
+- Require PHP 8.3 or later.
+
+## 1.2.0 - 2026-12-06
 
 ### Added
 

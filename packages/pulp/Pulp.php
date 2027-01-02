@@ -12,8 +12,10 @@ use OpenMapsight\pulp\File;
 use OpenMapsight\pulp\FileSwitchHandler;
 use OpenMapsight\pulp\FilterHandler;
 use OpenMapsight\pulp\Handler;
+use OpenMapsight\pulp\ManifestHandler;
 use OpenMapsight\pulp\MapHandler;
 use OpenMapsight\pulp\MergeHandler;
+use OpenMapsight\pulp\PurgeWebhookHandler;
 use OpenMapsight\pulp\RepairDoubleEncodedUtf8Handler;
 use OpenMapsight\pulp\ResultsHandler;
 use OpenMapsight\pulp\ServeHttpHandler;
@@ -24,6 +26,7 @@ use OpenMapsight\pulp\SrcHandler;
 use OpenMapsight\pulp\SrcHttpHandler;
 use OpenMapsight\pulp\Utf8DecodeHandler;
 use OpenMapsight\pulp\Utf8EncodeHandler;
+use OpenMapsight\pulp\WhenHandler;
 use RuntimeException;
 
 class Pulp implements Handler
@@ -97,8 +100,12 @@ class Pulp implements Handler
     }
 
     /**
+     * Writes incoming files atomically via a temporary file in the destination directory
+     * followed by `rename()`, cleaning up the temporary file on error. Path-backed files
+     * are streamed in chunks without loading their full contents into memory.
+     *
      * ## Options
-     * * `flush`: `fflush`es files to disk (default: `false`)
+     * * `flush`: `fflush`es (and `fsync`s local files) before renaming into place (default: `false`)
      * * `handleLogicallyEmpty`: skips write if the "virtual" file has its `isLogicallyEmpty`
      *   parameter set to `true` and the size of the "physical" destination file has the same
      *   length as the value in `logicallyEmptyContent`, **REGARDLESS OF THE ACTUALL CONTENT**.
@@ -114,6 +121,8 @@ class Pulp implements Handler
      *
      *   (default: `false`)
      * * `logicallyEmptyContent`: see `handleLogicallyEmpty` option (default: `""`)
+     * * `onWrite`: optional callback `fn (string $destPath, File $file): void` invoked right
+     *   after each file is atomically renamed into place.
      * * `skipExceptions`: Ignores exceptions and logs them. (default: `false`)
      * * `logSkipExceptions`: (default: `"stderr"`)
      *   * `false`: no logging
@@ -136,7 +145,7 @@ class Pulp implements Handler
     /**
      * Create `$directory` (and parents) if needed, then return the path.
      */
-    public static function ensureDirectory(string $directory, int $permissions = 0775): string
+    public static function ensureDirectory(string $directory, int $permissions = 0o775): string
     {
         return pulp\Utils::ensureDirectory($directory, $permissions);
     }
@@ -234,9 +243,74 @@ class Pulp implements Handler
         return new ResultsHandler($cb);
     }
 
-    public static function serveHttp(): ServeHttpHandler
+    /**
+     * Passes every file through unchanged and, at the end of the stream, pushes one more
+     * file `$fileName` that lists them, for example `feeds/index.json`.
+     *
+     * The manifest's `content` is an array: `$documentMapper($entries)` when given, else
+     * `['files' => $entries]`. Encode it downstream, for example with
+     * `PulpJSON::encodeJSON()`. The manifest is pushed even when no file passed.
+     *
+     * @param (callable(pulp\File): ?array)|null $entryMapper One entry per file, or `null` to
+     *        leave the file out. Entries keep the order of the files.
+     *        (default: `['fileName' => $file->fileName]`)
+     * @param (callable(list<array>): array)|null $documentMapper Builds the manifest content
+     *        from the entries. (default: `['files' => $entries]`)
+     */
+    public static function manifest(
+        string $fileName,
+        ?callable $entryMapper = null,
+        ?callable $documentMapper = null
+    ): ManifestHandler {
+        return new ManifestHandler($fileName, $entryMapper, $documentMapper);
+    }
+
+    /**
+     * Serves the first incoming file over HTTP and ignores later files.
+     *
+     * ## Options
+     * * `contentType`: value for the `Content-Type` header (default: omitted)
+     * * `cacheControl`: value for the `Cache-Control` header (default: omitted)
+     * * `etag`: compute a SHA-256 `ETag` and answer `304 Not Modified` on matching
+     *   `If-None-Match` (strong or weak `W/`) headers (default: `false`)
+     * * `disposition`: `'inline'` (default), `'attachment'`, or `false`/`null` to omit
+     *   the `Content-Disposition` header
+     * * `headers`: extra `name => value` HTTP response headers
+     * * `exit`: call `exit` after sending the response (default: `true`)
+     *
+     * @param array<string, mixed> $options
+     */
+    public static function serveHttp(array $options = []): ServeHttpHandler
     {
-        return new ServeHttpHandler();
+        return new ServeHttpHandler($options);
+    }
+
+    /**
+     * Passes every file through unchanged and POSTs JSON purge notifications
+     * (`{"urls": [...]}`) to `$endpointUrl`.
+     *
+     * Return an empty array from `$urlsForFile` to skip notification for a file,
+     * or `null` to send an empty `{}` body (full purge).
+     *
+     * ## Options
+     * * `batch`: collect URLs across all files and send one deduplicated POST at
+     *   stream end (default: `false`)
+     * * `failOpen`: log errors instead of failing the pipeline (default: `true`)
+     * * `logErrors`: `'stderr'` (default), `'stdout'`, or `false`
+     * * `timeout`: request timeout in seconds (default: `2.0`)
+     * * `connectTimeout`: connect timeout in seconds (default: `0.5`)
+     * * `headers`: extra HTTP request headers (for example `Authorization`)
+     * * `client`: injectable Guzzle `ClientInterface` (useful in tests)
+     *
+     * @param callable(pulp\File): (list<string>|null) $urlsForFile
+     * @param array<string, mixed> $options
+     */
+    public static function purgeWebhook(
+        string $endpointUrl,
+        callable $urlsForFile,
+        array $options = []
+    ): PurgeWebhookHandler {
+        return new PurgeWebhookHandler($endpointUrl, $urlsForFile, $options);
     }
 
     /**
@@ -248,6 +322,42 @@ class Pulp implements Handler
     public static function fileSwitch(array $patterns, ?callable $defaultCb = null): FileSwitchHandler
     {
         return new FileSwitchHandler($patterns, $defaultCb);
+    }
+
+    /**
+     * Sends the files that match `$condition` through `$branch` and passes the others
+     * through unchanged. The branch output continues downstream in place of the matching
+     * files.
+     *
+     * `$condition` is a bool or a callback that gets each file and returns a bool (any other
+     * return value is an error). With `false` the branch is never built or run. Otherwise
+     * the branch is built once when the stream starts and gets all matching files as one
+     * stream, so handlers that collect files (`results`, `PulpGeoJSON::merge`, …) see every
+     * matching file. A branch that runs without input, because no file matched, still ends
+     * normally.
+     *
+     * Matching files are streamed into the branch as they arrive. Files that do not match
+     * are pushed downstream immediately; the branch output follows when the stream ends.
+     *
+     * ## Options
+     * * `keepInput`: also passes the matching files through unchanged, so the branch output is
+     *   added to them instead of replacing them. The branch gets copies. (default: `false`)
+     * * `skipExceptions`: when building or running the branch throws, logs the error and
+     *   pushes none of the branch output. The matching files are dropped, unless `keepInput`
+     *   is set; the other files still pass. Exceptions from `$condition` are not skipped.
+     *   (default: `false`)
+     * * `logSkipExceptions`: (default: `"stderr"`)
+     *   * `false`: no logging
+     *   * `"stdout"`: log to stdout
+     *   * `"stderr"`: log to stderr
+     *
+     * @param bool|(callable(pulp\File): bool) $condition
+     * @param Pulp|(callable(Pulp): Pulp) $branch A pipeline, or a callback that gets a new
+     *        `Pulp` and returns the pipeline.
+     */
+    public static function when(bool|callable $condition, callable|Pulp $branch, array $options = []): WhenHandler
+    {
+        return new WhenHandler($condition, $branch, $options);
     }
 
     public function pipe(Handler $handler): static

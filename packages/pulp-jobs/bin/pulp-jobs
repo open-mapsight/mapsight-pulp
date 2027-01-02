@@ -1,0 +1,17 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use OpenMapsight\pulpjobs\Console\Standalone;
+
+// Installed (vendor/mapsight/pulp-jobs/bin), standalone checkout, or the Pulp monorepo.
+foreach ([$_composer_autoload_path ?? null, __DIR__ . '/../../../autoload.php', __DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../vendor/autoload.php'] as $autoload) {
+    if (is_string($autoload) && is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+$environment = getenv();
+exit(Standalone::application(is_array($environment) ? $environment : [], getcwd() ?: '.')->run());

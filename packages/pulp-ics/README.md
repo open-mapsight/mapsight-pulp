@@ -5,7 +5,7 @@ to publish events, closures or appointments as calendar subscriptions. A callbac
 maps each feature to an event; the handler writes one `.ics` file per GeoJSON file.
 Serialization is built on [`sabre/vobject`](https://github.com/sabre-io/vobject),
 which formats and escapes the values, folds long lines at 75 octets without
-splitting UTF-8 characters, and ends lines with CRLF. Requires PHP 8.2 or later
+splitting UTF-8 characters, and ends lines with CRLF. Requires PHP 8.3 or later
 with the `mbstring` extension.
 
 ## Installation

@@ -23,7 +23,7 @@
         "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-ics"
     },
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "sabre/vobject": "^5.0",
         "mapsight/pulp": "*"
     },
@@ -42,7 +42,8 @@
             "!/src/*",
             "!/PulpICS.php",
             "!/README.md",
-            "!/CHANGELOG.md"
+            "!/CHANGELOG.md",
+            "!/LICENSE"
         ]
     }
 }

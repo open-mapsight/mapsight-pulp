@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace OpenMapsight;
 
+use OpenMapsight\pulp\Handler;
+use OpenMapsight\pulpconcert\Ocpi2\Ocpi2Source;
+use OpenMapsight\pulpconcert\Ocpi2\UnwrapSoapDataListHandler;
 use OpenMapsight\pulpconcert\ParkingData\MergeIntoGeoJSONHandler;
 use OpenMapsight\pulpconcert\ParkingData\MergeIntoKmlHandler;
 use OpenMapsight\pulpconcert\ParkingData\ParseParkingDataHandler;
@@ -21,6 +24,31 @@ use OpenMapsight\pulpconcert\TrafficLightStatusData\ParseTrafficLightStatusDataH
 
 class PulpConcert
 {
+    // OCPI2 / OCIT-C transport helpers
+    /**
+     * Source one OCPI2 `objectType` via direct SOAP or a Bearer-authenticated HTTP relay.
+     *
+     * @param array<string, mixed> $config See `Ocpi2Source::srcGet()`.
+     */
+    public static function srcOcpi2(
+        string $fileName,
+        string $objectType,
+        array $config,
+        string|int $position = 'INTERNET',
+    ): Handler {
+        return Ocpi2Source::srcGet($fileName, $objectType, $config, $position);
+    }
+
+    /**
+     * Unwrap an OCPI2 SOAP `Body/getResponse/dataList` into a `SimpleXMLElement`.
+     *
+     * @param array{strict?: bool} $options
+     */
+    public static function unwrapSoapDataList(array $options = []): UnwrapSoapDataListHandler
+    {
+        return new UnwrapSoapDataListHandler($options);
+    }
+
     // Parking Data
     public static function parseParkingData(): ParseParkingDataHandler
     {

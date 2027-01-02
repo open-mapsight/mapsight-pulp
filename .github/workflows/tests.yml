@@ -23,8 +23,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - php-version: '8.2'
-            experimental: false
           - php-version: '8.3'
             experimental: false
           - php-version: '8.4'
@@ -33,8 +31,10 @@ jobs:
             experimental: false
           - php-version: '8.6'
             experimental: false
+            newest-laravel: true
           - php-version: 'nightly'
             experimental: true
+            newest-laravel: true
 
     steps:
       - name: Checkout
@@ -67,5 +67,53 @@ jobs:
       - name: Install dependencies
         run: composer install --no-progress --prefer-dist
 
+      # The lock holds Laravel 12, which supports PHP up to 8.5, so PHP 8.3 to 8.5 test Laravel 12. Resolving
+      # for PHP 8.6 tests Laravel 13 and keeps nightly installable, as the 8.3 platform does for the lock.
+      - name: Update to the newest Laravel
+        if: matrix.newest-laravel
+        run: |
+          composer config platform.php 8.6.0
+          composer update --no-progress --prefer-dist --with-all-dependencies 'laravel/*' 'illuminate/*' 'orchestra/*'
+
       - name: Run tests
         run: composer test
+
+  dashboard-ui:
+    name: pulp-jobs dashboard interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/pulp-jobs/ui
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: packages/pulp-jobs/ui/package.json
+
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: packages/pulp-jobs/ui/.nvmrc
+          cache: pnpm
+          cache-dependency-path: packages/pulp-jobs/ui/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and test
+        run: pnpm run check
+
+      - name: Build and copy into web/
+        run: pnpm run vendor
+
+      - name: web/ matches ui/
+        run: |
+          git status --porcelain -- ../web
+          test -z "$(git status --porcelain -- ../web)"

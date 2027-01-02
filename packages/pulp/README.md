@@ -10,7 +10,7 @@ Pulp moves `File` objects through a chain of handlers. Source handlers create fi
 - **Virtual files:** Handlers pass `OpenMapsight\pulp\File` objects with `fileName`, `srcFileName`, and dynamic metadata.
 - **Lazy file content:** Files from disk are not read until `$file->content` is accessed.
 - **Stream access:** Large-file handlers can call `$file->stream()` to read without loading full content.
-- **Branching:** Use `split`, `merge`, `shadow`, and `fileSwitch` for common flow-control patterns.
+- **Branching:** Use `split`, `merge`, `shadow`, `fileSwitch`, and `when` for common flow-control patterns.
 - **Extensible:** Implement handlers directly or build package-level helpers around them.
 
 ## Quick Start
@@ -63,6 +63,7 @@ $results = Pulp::start()
 - `$file->srcFileName`: the original source name/path.
 - `$file->content`: dynamic content property. For files sourced from disk, this lazy-loads the full file on first access.
 - `$file->stream()`: returns a readable stream. For path-backed files this opens the source file directly; for generated string content it creates a temporary stream.
+- `$file->isPathBacked()` / `$file->getContentPath()` / `$file->setContentPath($path, $unlinkOnDestruct = false)`: inspect or replace a file's backing path on disk without loading its contents into memory.
 - Additional properties can be attached dynamically, for example `$file->stats` or `$file->isLogicallyEmpty`.
 
 Use `$file->content` for normal transforms. Use `$file->stream()` in handlers that need to process large files without loading them completely.
@@ -127,7 +128,9 @@ $cacheDir = Pulp::ensureDirectory(__DIR__ . '/cache');
 
 ### Pulp::dest($directory, array $options = [])
 
-Writes incoming files into `$directory` using each file's `fileName`.
+Writes incoming files atomically into `$directory` using each file's `fileName`. Each file is written to a unique temporary file in the destination directory and moved into place with `rename()`, cleaning up the temporary file on error so readers never observe partial or truncated output. Path-backed files are streamed in chunks without loading their full contents into memory.
+
+The replacement keeps the permissions of the file it replaces and writes through a symlinked target. It needs write access to the destination directory and does not keep the replaced file's owner or hard links.
 
 ```php
 ->pipe(Pulp::dest(__DIR__ . '/result'))
@@ -135,7 +138,8 @@ Writes incoming files into `$directory` using each file's `fileName`.
 
 Common options:
 
-- `flush`: call `fflush()` after writing.
+- `flush`: call `fflush()` (and `fsync()` on local files) before renaming into place.
+- `onWrite`: optional callback `fn(string $destPath, File $file): void` invoked after each file has been renamed into place. `$destPath` is the path that was written (the resolved target when the destination is a symlink). It is not called when `handleLogicallyEmpty` skips an unchanged file.
 - `skipExceptions`: log write errors and continue.
 - `logSkipExceptions`: `stderr`, `stdout`, or `false`.
 
@@ -172,6 +176,30 @@ Collects all files that reach this handler and calls the callback at the end.
     // inspect results
 }))
 ```
+
+### Pulp::manifest($fileName, ?callable $entryMapper = null, ?callable $documentMapper = null)
+
+Passes every file through unchanged and, when the stream ends, pushes one more file named `$fileName` that lists them, for example an index of generated feeds.
+
+```php
+Pulp::start()
+    ->pipe(Pulp::src('.*\.json', __DIR__ . '/build/feeds'))
+    ->pipe(Pulp::dest(__DIR__ . '/public/feeds'))
+    ->pipe(Pulp::manifest(
+        'index.json',
+        static fn(File $file): array => ['href' => $file->fileName, 'bytes' => strlen($file->content)],
+        static fn(array $entries): array => ['version' => 1, 'feeds' => $entries],
+    ))
+    ->pipe(Pulp::filter(static fn(File $file): bool => $file->fileName === 'index.json'))
+    ->pipe(PulpJSON::encodeJSON())
+    ->pipe(Pulp::dest(__DIR__ . '/public/feeds'))
+    ->run();
+```
+
+- `$entryMapper(File $file): ?array` returns the entry for a file, or `null` to leave the file out of the manifest (it still passes). Default: `['fileName' => $file->fileName]`. It runs when the file reaches `manifest`, so later renames do not change the entry.
+- `$documentMapper(array $entries): array` builds the manifest content from the list of entries. Default: `['files' => $entries]`.
+- Entries keep the order of the files. Without files the manifest is still pushed, with an empty list.
+- The manifest's `content` is an array. Encode it before writing, for example with `PulpJSON::encodeJSON()` from `mapsight/pulp-json`.
 
 ### Pulp::split(...$pipelines)
 
@@ -241,6 +269,53 @@ Routes files into different sub-pipelines by file name.
 ], static fn(Pulp $p): Pulp => $p))
 ```
 
+### Pulp::when($condition, $branch, array $options = [])
+
+Runs a branch pipeline for some files only, or not at all, without leaving the pipeline. Files that match `$condition` go through `$branch`, and the branch output continues downstream in place of them. The other files pass unchanged.
+
+```php
+Pulp::start()
+    ->pipe(Pulp::src('.*\.geojson', __DIR__ . '/input'))
+    ->pipe(PulpJSON::decodeJSON())
+    ->pipe(Pulp::when($verbose, static fn(Pulp $p): Pulp => $p->pipe(Pulp::debug())))
+    ->pipe(Pulp::when(
+        static fn(File $file): bool => str_starts_with($file->fileName, 'stops/'),
+        static fn(Pulp $p): Pulp => $p->pipe(PulpGeoJSON::merge('stops.geojson')),
+        ['skipExceptions' => true],
+    ))
+    ->pipe(PulpJSON::encodeJSON())
+    ->pipe(Pulp::dest(__DIR__ . '/output'))
+    ->run();
+```
+
+Here `stops/*.geojson` become one `stops.geojson` and the other files are written as they are. If the merge fails, for example on a stop file that is not GeoJSON, nothing is pushed for the stops and the `stops.geojson` from the last good run stays in place.
+
+- `$condition` is `true`, `false`, or a callback that gets each file and returns a bool; any other return value is an error. With `false` the branch is never built or run, so its callback has no side effects.
+- `$branch` is a `Pulp`, or a callback that gets a new `Pulp` and returns it, as in `split`.
+- The branch is built once, when the stream starts, and gets all matching files as one stream. Handlers that collect files (`results`, `PulpGeoJSON::merge`, …) see every matching file, unlike inside `each` or `fileSwitch`. If no file matches, the branch still ends, so a collecting handler may push an empty result.
+
+Order: files that do not match are pushed downstream at once. Matching files are streamed into the branch as they arrive, but the branch output is pushed when the stream ends, after the other files, as with `split`.
+
+Options:
+
+- `keepInput`: also pass the matching files through unchanged, so the branch adds files instead of replacing them. The branch works on copies. Kept files are pushed at once, like files that do not match.
+- `skipExceptions`: if building the branch or any branch handler throws, at a file or at the end of the stream, log the error and push none of the branch output. The matching files are dropped, unless `keepInput` is set; the other files still pass. Errors in `$condition` and in handlers after `when` still fail the run.
+- `logSkipExceptions`: `stderr`, `stdout`, or `false`.
+
+Without `skipExceptions`, a branch error fails the run.
+
+Together the two options make an optional extra output that cannot break the main one:
+
+```php
+->pipe(Pulp::when(
+    $withReport,
+    static fn(Pulp $p): Pulp => $p->pipe(new ReportHandler('report.json')),
+    ['keepInput' => true, 'skipExceptions' => true],
+))
+```
+
+All files continue to the next step. With `$withReport`, `report.json` follows them, unless building it fails.
+
 ### Pulp::each($callback, array $options = [])
 
 Runs a pipeline for each incoming file and pushes its results instead of the file. The callback receives the file and returns the pipeline, which runs without input files. Use it when the work depends on the file, for example fetching a URL it names:
@@ -308,9 +383,55 @@ Pulp::start()
     ->run();
 ```
 
-### Pulp::serveHttp()
+### Pulp::serveHttp(array $options = [])
 
-Sends file content as an HTTP response.
+Sends the first incoming file as the HTTP response and ignores later files. Supports both in-memory strings and path-backed `File` instances (path-backed content is read into memory before it is sent).
+
+```php
+->pipe(Pulp::serveHttp([
+    'contentType' => 'application/geo+json; charset=utf-8',
+    'cacheControl' => 'public, max-age=60',
+    'etag' => true,
+    'headers' => ['X-Source' => 'pulp'],
+]))
+```
+
+Options:
+
+- `contentType`: `Content-Type` header string (default: not sent).
+- `cacheControl`: `Cache-Control` header string (default: not sent).
+- `disposition`: `inline` (default), `attachment`, or `false` / `null` to omit `Content-Disposition`.
+- `etag`: `true` to compute a SHA-256 ETag and reply `304 Not Modified` when `If-None-Match` matches (strong or weak `W/`, or `*`) (default `false`).
+- `headers`: associative array of extra response headers.
+- `exit`: set to `false` to return after sending the response instead of terminating the PHP process (default `true`, as before). The file is not passed downstream.
+
+### Pulp::purgeWebhook($endpointUrl, $urlsForFile, array $options = [])
+
+Sends a JSON `POST` request (`{"urls": [...]}`) to an external cache-invalidation webhook after files pass through (typically right after `Pulp::dest()`). Files always pass downstream unchanged and webhook errors are fail-open by default so an unreachable CDN or reverse proxy never fails the pipeline.
+
+`$urlsForFile` returns the list of URLs to purge for a file. Return an empty array to skip the file, or `null` to send an empty `{}` body (purge everything).
+
+```php
+->pipe(Pulp::dest(__DIR__ . '/public/feeds'))
+->pipe(Pulp::purgeWebhook(
+    'https://cdn.example.com/purge',
+    static fn(File $file): array => ['https://example.com/feeds/' . $file->fileName],
+    [
+        'batch' => true,
+        'headers' => ['Authorization' => 'Bearer ' . $token],
+    ],
+))
+```
+
+Options:
+
+- `batch`: collect mapped URLs and send one deduplicated request on stream end (`false` sends one request per file).
+- `headers`: extra HTTP request headers (e.g. `Authorization`).
+- `timeout`: request timeout in seconds (default `2.0`).
+- `connectTimeout`: connect timeout in seconds (default `0.5`).
+- `failOpen`: log transport errors and non-2xx responses instead of throwing (default `true`).
+- `logErrors`: where fail-open errors are logged: `stderr` (default), `stdout`, or `false`.
+- `client`: injectable Guzzle `ClientInterface`, for example in tests.
 
 ## Common Patterns
 
@@ -349,6 +470,7 @@ Pulp::start()
 | `filter` | the file | `true` to keep it | 0 or 1 | dropping files |
 | `each` | the file | a pipeline, run without input | any | work that needs handlers per file, such as fetching what a file names |
 | `fileSwitch` | a pipeline with the file as input | the pipeline | any | different handlers by file name |
+| `when` | the file, then a pipeline with every matching file as input | `true` to send the file into the branch, then the pipeline | 1 if it does not match, any from the branch | optional steps, or steps for some files only |
 | `split` | a pipeline with every file as input | the pipeline | any, per branch | several outputs from the same files |
 
 Prefer `map` and `filter` when plain PHP does the job. Reach for `each` when the work depends on the file and needs other handlers.
