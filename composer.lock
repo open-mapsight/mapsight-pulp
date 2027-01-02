@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0562d41ad5468ab913425d568c67c285",
+    "content-hash": "871d8ce8031b2230dd24e7f32e15a31c",
     "packages": [
         {
             "name": "brick/math",
@@ -2914,6 +2914,70 @@
             "support": {
                 "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
                 "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-laravel"
+            },
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "mapsight/pulp-mapsight",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/pulp-mapsight",
+                "reference": "16a27bf9fc798c2a31844ba821c2b15d56fc7b64"
+            },
+            "require": {
+                "ext-json": "*",
+                "guzzlehttp/psr7": "^2.7",
+                "mapsight/pulp": "*",
+                "php": "^8.3"
+            },
+            "suggest": {
+                "mapsight/pulp-json": "Decode config files before configFeatureSources()"
+            },
+            "type": "library",
+            "autoload": {
+                "classmap": [
+                    "PulpMapsight.php"
+                ],
+                "psr-4": {
+                    "OpenMapsight\\pulpmapsight\\": "src"
+                }
+            },
+            "archive": {
+                "exclude": [
+                    "*",
+                    ".*",
+                    "!/src/*",
+                    "!/PulpMapsight.php",
+                    "!/README.md",
+                    "!/CHANGELOG.md",
+                    "!/LICENSE"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Paul Golmann",
+                    "email": "mail@pje-web.de",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Mapsight helpers for Pulp pipelines: read the feature sources of Mapsight configs.",
+            "homepage": "https://github.com/open-mapsight/mapsight-pulp",
+            "keywords": [
+                "feature-sources",
+                "geojson",
+                "mapsight",
+                "pulp"
+            ],
+            "support": {
+                "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
+                "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-mapsight"
             },
             "transport-options": {
                 "symlink": true,
@@ -12324,6 +12388,7 @@
         "mapsight/pulp-jobs": 20,
         "mapsight/pulp-json": 20,
         "mapsight/pulp-laravel": 20,
+        "mapsight/pulp-mapsight": 20,
         "mapsight/pulp-mobilithek": 20,
         "mapsight/pulp-ogc": 20,
         "mapsight/pulp-pdo": 20,

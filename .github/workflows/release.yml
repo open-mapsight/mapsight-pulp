@@ -51,6 +51,7 @@ jobs:
           - pulp-datex-fuel
           - pulp-datex-roadworks
           - pulp-gbfs
+          - pulp-mapsight
           - pulp-mobilithek
           - pulp-ogc
           - pulp-pdo
