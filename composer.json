@@ -47,6 +47,7 @@
         "mapsight/pulp-geocsv": "@dev",
         "mapsight/pulp-geojson": "@dev",
         "mapsight/pulp-gtfs": "@dev",
+        "mapsight/pulp-ics": "@dev",
         "mapsight/pulp-jobs": "@dev",
         "mapsight/pulp-json": "@dev",
         "mapsight/pulp-laravel": "@dev",
