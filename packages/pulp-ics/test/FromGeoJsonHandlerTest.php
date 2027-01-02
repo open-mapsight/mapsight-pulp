@@ -68,7 +68,26 @@ class FromGeoJsonHandlerTest extends TestCase
 
         $event = $this->singleEvent(['uid' => 'b', 'end' => '2026-05-03T18:00:00Z']);
         self::assertSame('20260503T180000Z', $event['DTSTART'][0]['value']);
-        self::assertSame('20260503T180000Z', $event['DTEND'][0]['value']);
+        self::assertArrayNotHasKey('DTEND', $event);
+    }
+
+    public function testTimedEventsWithoutALaterSecondOmitDtend(): void
+    {
+        foreach ([[], ['duration' => 'PT0S'], ['end' => '2026-05-01T10:00:00.900Z']] as $fields) {
+            $event = $this->singleEvent(['uid' => 'a', 'start' => '2026-05-01T10:00:00.100Z'] + $fields);
+            self::assertSame('20260501T100000Z', $event['DTSTART'][0]['value']);
+            self::assertArrayNotHasKey('DTEND', $event);
+        }
+    }
+
+    public function testUrlEncodesOnlyStrayPercentSigns(): void
+    {
+        $event = $this->singleEvent([
+            'uid' => 'a',
+            'start' => '2026-05-01',
+            'url' => 'https://example.org/a%2Fb%3f%GG%1?discount=50%',
+        ]);
+        self::assertSame('https://example.org/a%2Fb%3f%25GG%251?discount=50%25', $event['URL'][0]['value']);
     }
 
     public function testTimedEventsAreWrittenInUtc(): void

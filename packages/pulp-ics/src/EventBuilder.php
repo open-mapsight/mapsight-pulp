@@ -151,7 +151,7 @@ final class EventBuilder
     /**
      * @param array<string, mixed> $event
      * @return list<array{0: string, 1: DateTimeImmutable, 2: array<string, string>}>|null
-     *         DTSTART and DTEND, or null without start and end
+     *         DTSTART and optional DTEND, or null without start and end
      */
     private function occurrence(array $event): ?array
     {
@@ -230,10 +230,12 @@ final class EventBuilder
             ));
         }
 
-        return [
-            ['DTSTART', self::utc($begin), []],
-            ['DTEND', self::utc($finish), []],
-        ];
+        $occurrence = [['DTSTART', self::utc($begin), []]];
+        if ($finish->getTimestamp() > $begin->getTimestamp()) {
+            $occurrence[] = ['DTEND', self::utc($finish), []];
+        }
+
+        return $occurrence;
     }
 
     /**
@@ -339,7 +341,7 @@ final class EventBuilder
         }
 
         $encoded = (string) preg_replace_callback(
-            '/[^\x21-\x7E]|["<>\\\\^`{|}]/',
+            '/%(?![0-9A-Fa-f]{2})|[^\x21-\x7E]|["<>\\\\^`{|}]/',
             static fn(array $match): string => rawurlencode($match[0]),
             $value,
         );

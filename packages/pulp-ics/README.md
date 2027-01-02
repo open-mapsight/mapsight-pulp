@@ -139,7 +139,8 @@ Any other `start` or `end` makes a **timed event**: an ISO 8601 date-time such a
 `DateTimeInterface`. Strings without offset are read in the `timeZone` option.
 Times are written in UTC (`20260501T080000Z`), so no VTIMEZONE components are
 needed. Without `end` the event lasts `duration`, or ends when it starts; with only
-`end` it starts and ends at `end`.
+`end` it starts and ends at `end`. When both times fall in the same second,
+only DTSTART is written.
 
 An event with neither `start` nor `end` is skipped and counted in `icsSkipped`. An
 event that ends before it starts, mixes a date with a date-time, or has an invalid
