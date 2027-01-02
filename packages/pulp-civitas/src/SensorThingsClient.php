@@ -6,6 +6,7 @@ namespace OpenMapsight\pulpcivitas;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Psr7\Query;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
 use Psr\Http\Message\UriInterface;
@@ -91,6 +92,11 @@ class SensorThingsClient
             }
             $next = $next->withQuery(http_build_query($query, '', '&', PHP_QUERY_RFC3986));
         }
+        // The reported total includes rows skipped before the first page.
+        $skip = Query::parse($next->getQuery())['$skip'] ?? '0';
+        if (!is_string($skip) || !ctype_digit($skip)) {
+            throw new RuntimeException('SensorThings $skip must be a nonnegative integer.');
+        }
         $rows = [];
         $seen = [];
         $expectedCount = null;
@@ -124,7 +130,7 @@ class SensorThingsClient
             }
             $next = $link === null ? null : $this->resolve($next, $link);
         }
-        if ($expectedCount !== null && count($rows) !== $expectedCount) {
+        if ($expectedCount !== null && count($rows) !== max(0, $expectedCount - (int) $skip)) {
             throw new RuntimeException('SensorThings collection is incomplete for its reported count.');
         }
 
@@ -166,7 +172,7 @@ class SensorThingsClient
             $body->close();
         }
         try {
-            $document = json_decode($content, false, 512, JSON_THROW_ON_ERROR);
+            $document = json_decode($content, false, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
         } catch (Throwable) {
             throw new RuntimeException('SensorThings response is not valid JSON.');
         }
@@ -179,7 +185,7 @@ class SensorThingsClient
             }
         }
 
-        return json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+        return json_decode($content, true, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
     }
 
     private function resolve(UriInterface $current, string $link): UriInterface
@@ -228,9 +234,6 @@ class SensorThingsClient
         }
         if ($id === '' || preg_match('/[\x00-\x20\x7f\/\\\\]/', $id) === 1) {
             throw new RuntimeException('SensorThings identifiers must be nonempty keys without path separators.');
-        }
-        if (ctype_digit($id)) {
-            return $id;
         }
 
         return "'" . rawurlencode(str_replace("'", "''", $id)) . "'";

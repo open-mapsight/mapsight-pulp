@@ -180,6 +180,46 @@ class SensorThingsClientTest extends TestCase
         $client->things();
     }
 
+    public function testReportedCountIncludesOnlyTheInitialSkipOnce(): void
+    {
+        $history = [];
+        $client = $this->client([
+            new Response(200, [], '{"value":[{"@iot.id":2}],"@iot.count":3,"@iot.nextLink":"?$skip=2"}'),
+            $this->page([['@iot.id' => 3]]),
+            new Response(200, [], '{"value":[{"@iot.id":3}],"@iot.count":3}'),
+            new Response(200, [], '{"value":[],"@iot.count":3}'),
+        ], $history);
+
+        self::assertCount(2, $client->things(['$skip' => 1, '$count' => true]));
+        self::assertCount(1, $client->collection('Things?$count=true&$skip=2'));
+        self::assertSame([], $client->collection('Things?%24skip=4'));
+    }
+
+    public function testInitialSkipDoesNotHideMissingRows(): void
+    {
+        $history = [];
+        $client = $this->client([new Response(200, [], '{"value":[],"@iot.count":2}')], $history);
+        $this->expectExceptionMessage('incomplete');
+        $client->things(['$skip' => 1]);
+    }
+
+    public function testOversizedIntegerIdsRemainDistinct(): void
+    {
+        $history = [];
+        $client = $this->client([
+            new Response(200, [], '{"value":[{"@iot.id":18446744073709551614},{"@iot.id":18446744073709551615}]}'),
+        ], $history);
+        self::assertSame(['18446744073709551614', '18446744073709551615'], array_column($client->things(), '@iot.id'));
+    }
+
+    public function testDigitOnlyStringKeysStayQuotedForBothEntities(): void
+    {
+        $history = [];
+        $client = $this->client([$this->page([])], $history);
+        $client->observations('007', '42');
+        self::assertSame(self::BASE . "/Things('007')/Datastreams('42')/Observations", (string) $history[0]['request']->getUri());
+    }
+
     public function testReportedCountCannotHideATruncatedCollection(): void
     {
         $history = [];

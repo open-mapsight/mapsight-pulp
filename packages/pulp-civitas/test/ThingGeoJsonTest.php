@@ -83,6 +83,13 @@ class ThingGeoJsonTest extends TestCase
         $this->project([$thing]);
     }
 
+    public function testVendorGeoJsonEncodingPreservesTheLocation(): void
+    {
+        $thing = $this->thing();
+        $thing['Locations'][0]['encodingType'] = 'application/vnd.geo+json';
+        self::assertSame($thing['Locations'][0]['location'], $this->project([$thing])['features'][0]['geometry']);
+    }
+
     public function testUnsupportedLocationEncodingFails(): void
     {
         $thing = $this->thing();

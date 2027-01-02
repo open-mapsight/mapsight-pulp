@@ -56,7 +56,7 @@ class ThingGeoJson
         }
         $geometries = [];
         foreach ($thing['Locations'] as $location) {
-            if (($location['encodingType'] ?? '') !== 'application/geo+json') {
+            if (!in_array($location['encodingType'] ?? null, ['application/geo+json', 'application/vnd.geo+json'], true)) {
                 throw new RuntimeException('SensorThings Locations must use GeoJSON encoding.');
             }
             $geometry = $location['location'] ?? null;
