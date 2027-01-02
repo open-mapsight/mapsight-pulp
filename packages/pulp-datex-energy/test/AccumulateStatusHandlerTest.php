@@ -10,6 +10,7 @@ use GuzzleHttp\Psr7\Response;
 use OpenMapsight\Pulp;
 use OpenMapsight\pulp\File;
 use OpenMapsight\PulpDatexEnergy;
+use OpenMapsight\pulpdatexenergy\AccumulateStatusHandler;
 use OpenMapsight\pulpdatexenergy\DatexEnergyStatus;
 use OpenMapsight\PulpMobilithek;
 use PHPUnit\Framework\TestCase;
@@ -86,6 +87,65 @@ class AccumulateStatusHandlerTest extends TestCase
         self::assertSame('charging', $cache['points']['newer']['status']);
     }
 
+    public function testMixedDeltaPublicationsRespectTheSnapshotInEitherOrder(): void
+    {
+        $snapshot = $this->packet('baseline', 'available', '2026-10-30T05:00:02Z', 'snapshotPush');
+        $old = $this->packet('removed', 'available', '2026-10-30T05:00:01Z');
+        $new = $this->packet('added', 'charging', '2026-10-30T05:00:03Z');
+        foreach ([[$old, $new], [$new, $old]] as [$first, $second]) {
+            file_put_contents($this->cachePath, '{}');
+            $packet = clone $first;
+            $packet->content['messageContainer']['payload'][] = $second->content['messageContainer']['payload'][0];
+            $cache = $this->accumulate([$snapshot, $packet])[0]->content;
+
+            self::assertSame(['baseline', 'added'], array_keys($cache['points']));
+            self::assertSame('2026-10-30T05:00:03Z', $cache['latestPublicationTime']);
+            self::assertSame('2026-10-30T05:00:03Z', $cache['points']['added']['publicationTime']);
+        }
+    }
+
+    public function testSnapshotRetainsAllCurrentPayloadsAndIgnoresUnrelatedTimes(): void
+    {
+        $packet = $this->packet('a', 'available', '2026-10-30T05:00:02Z', 'snapshotPull');
+        $other = $this->packet('b', 'charging', '2026-10-30T05:00:03Z');
+        $packet->content['messageContainer']['payload'][] = $other->content['messageContainer']['payload'][0];
+        $packet->content['messageContainer']['payload'][] = ['publicationTime' => '2026-10-30T05:00:05Z'];
+        $cache = $this->accumulate([$packet])[0]->content;
+
+        self::assertSame(['a', 'b'], array_keys($cache['points']));
+        self::assertSame('2026-10-30T05:00:02Z', $cache['points']['a']['publicationTime']);
+        self::assertSame('2026-10-30T05:00:03Z', $cache['snapshotTime']);
+    }
+
+    public function testNewObservationSurvivesDelayedSnapshotDespiteOldStationTimestamp(): void
+    {
+        $delta = $this->packet('new', 'charging', '2026-10-30T05:00:00Z');
+        $delta->content['messageContainer']['payload'][0]['aegiEnergyInfrastructureStatusPublication']['publicationTime']
+            = '2026-10-30T05:00:03Z';
+        $this->accumulate([$delta]);
+
+        $cache = $this->accumulate([
+            $this->packet('baseline', 'available', '2026-10-30T05:00:02Z', 'snapshotPush'),
+        ])[0]->content;
+        self::assertSame('2026-10-30T05:00:00Z', $cache['points']['new']['lastUpdated']);
+        self::assertSame('2026-10-30T05:00:03Z', $cache['points']['new']['publicationTime']);
+        self::assertSame('charging', $cache['points']['new']['status']);
+    }
+
+    public function testLaterObservationDoesNotRegressTheStationValue(): void
+    {
+        $delta = $this->packet('a', 'available', '2026-10-30T05:00:00Z');
+        $delta->content['messageContainer']['payload'][0]['aegiEnergyInfrastructureStatusPublication']['publicationTime']
+            = '2026-10-30T05:00:03Z';
+        $cache = $this->accumulate([
+            $this->packet('a', 'charging', '2026-10-30T05:00:01Z'),
+            $delta,
+            $this->packet('b', 'available', '2026-10-30T05:00:02Z', 'snapshotPush'),
+        ])[0]->content;
+        self::assertSame('charging', $cache['points']['a']['status']);
+        self::assertSame('2026-10-30T05:00:03Z', $cache['points']['a']['publicationTime']);
+    }
+
     public function testDrainAndAccumulatorProcessSnapshotDeltasAndHeadCollisionTogether(): void
     {
         $responses = [];
@@ -130,6 +190,35 @@ class AccumulateStatusHandlerTest extends TestCase
             self::assertStringContainsString('no status publication', $exception->getMessage());
         }
         self::assertSame($before, file_get_contents($this->cachePath));
+    }
+
+    public function testSyncsEachNewDirectoryEntryUpToTheExistingParent(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('Directory sync is unavailable on Windows.');
+        }
+        $root = $this->cachePath . '-dir';
+        mkdir($root);
+        $path = $root . '/nested/cache/status.json';
+        $handler = new class ($path) extends AccumulateStatusHandler {
+            public array $synced = [];
+
+            protected function syncDirectory(string $path): void
+            {
+                parent::syncDirectory($path);
+                $this->synced[] = $path;
+            }
+        };
+        try {
+            Pulp::start()->pipe(Pulp::src($this->packet('a', 'available', '2026-10-30T05:00:00Z')))
+                ->pipe($handler)->run();
+            self::assertSame([$root . '/nested/cache', $root . '/nested', $root], $handler->synced);
+        } finally {
+            unlink($path);
+            rmdir(dirname($path));
+            rmdir(dirname($path, 2));
+            rmdir($root);
+        }
     }
 
     public function testAtomicReplacementPreservesCacheReadPermissions(): void

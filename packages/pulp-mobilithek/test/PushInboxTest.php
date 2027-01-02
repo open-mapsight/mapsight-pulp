@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenMapsight\pulpmobilithek\dev\test;
 
 use OpenMapsight\pulpmobilithek\PushInbox;
+use PDO;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -42,6 +43,22 @@ final class PushInboxTest extends TestCase
         }));
         self::assertFalse($inbox->enqueue('packet', ['subscriptionId' => '123']));
         self::assertSame(0, $inbox->stats()['pendingPackets']);
+    }
+
+    public function testIdleInboxExpiresOnlyProcessedReceiptsBeforeDeduplication(): void
+    {
+        $inbox = new PushInbox($this->path);
+        $inbox->enqueue('processed', []);
+        $inbox->consume(static function (): void {});
+        $inbox->enqueue('pending', []);
+        $db = new PDO('sqlite:' . $this->path);
+        $db->exec('UPDATE packets SET received_at = 1, processed_at = processed_at - 8 * 86400');
+
+        self::assertTrue($inbox->enqueue('processed', []));
+        self::assertFalse($inbox->enqueue('pending', []));
+        $inbox->consume(static function (array $rows): void {
+            self::assertSame(['pending', 'processed'], array_column($rows, 'body'));
+        });
     }
 
     public function testFailedPublicationIsRetriedAndPreservesBody(): void

@@ -37,12 +37,13 @@ final class PushInbox
         $this->db->exec('CREATE INDEX IF NOT EXISTS packets_pending ON packets(processed_at, id)');
     }
 
-    /** Returns false for an already persisted delivery (including processed ones). */
+    /** Returns false for an already persisted delivery (including unexpired receipts). */
     public function enqueue(string $body, array $metadata): bool
     {
         $digest = hash('sha256', (string) ($metadata['subscriptionId'] ?? '') . "\0" . $body);
         $this->db->exec('BEGIN IMMEDIATE');
         try {
+            $this->pruneReceipts();
             $find = $this->db->prepare('SELECT id FROM packets WHERE digest = ?');
             $find->execute([$digest]);
             if ($find->fetchColumn() !== false) {
@@ -100,9 +101,7 @@ final class PushInbox
                 foreach ($rows as $row) {
                     $done->execute([time(), $row['id']]);
                 }
-                // Retain deduplication receipts for seven days, release large bodies immediately.
-                $prune = $this->db->prepare('DELETE FROM packets WHERE processed_at < ?');
-                $prune->execute([time() - 604800]);
+                $this->pruneReceipts();
                 $this->db->exec('COMMIT');
             } catch (\Throwable $error) {
                 $this->db->exec('ROLLBACK');
@@ -112,6 +111,13 @@ final class PushInbox
         } finally {
             fclose($lock);
         }
+    }
+
+    private function pruneReceipts(): void
+    {
+        // Pending packets have a NULL processed_at and never expire.
+        $prune = $this->db->prepare('DELETE FROM packets WHERE processed_at <= ?');
+        $prune->execute([time() - 7 * 86400]);
     }
 
     /** No payloads, identities or credentials in this report. */

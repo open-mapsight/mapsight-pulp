@@ -48,34 +48,44 @@ class DatexEnergyStatus
         return '';
     }
 
-    /** @param array<string, mixed> $publication */
-    public static function publicationTime(array $publication): string
+    /** @return list<array<string, mixed>> */
+    public static function statusPublications(array $publication): array
     {
+        $statuses = [];
         foreach (DatexEnergySitesBuilder::payloadItems($publication) as $payload) {
-            $status = $payload['aegiEnergyInfrastructureStatusPublication'] ?? $payload;
-            if (is_string($status['publicationTime'] ?? null)) {
-                return $status['publicationTime'];
+            if (is_array($payload['aegiEnergyInfrastructureStatusPublication'] ?? null)) {
+                $statuses[] = $payload['aegiEnergyInfrastructureStatusPublication'];
+            } elseif (isset($payload['energyInfrastructureSiteStatus'])) {
+                $statuses[] = $payload;
             }
         }
-        return '';
+
+        return $statuses;
+    }
+
+    /** Latest status publication time, including publications with no points. */
+    public static function publicationTime(array $publication): string
+    {
+        $latest = '';
+        foreach (self::statusPublications($publication) as $status) {
+            $time = $status['publicationTime'] ?? '';
+            if (is_string($time) && $time !== '' && !self::isOlder($time, $latest)) {
+                $latest = $time;
+            }
+        }
+
+        return $latest;
     }
 
     /**
      * @param array<string, mixed> $publication
-     * @return list<array{evseId: string, status: string, lastUpdated: string, siteId: string, stationId: string}>
+     * @return list<array{evseId: string, status: string, lastUpdated: string, publicationTime?: string, siteId: string, stationId: string}>
      */
     public static function extractPointStatuses(array $publication): array
     {
         $points = [];
-        foreach (DatexEnergySitesBuilder::payloadItems($publication) as $payload) {
-            $pub = $payload['aegiEnergyInfrastructureStatusPublication'] ?? null;
-            if (!is_array($pub) && isset($payload['energyInfrastructureSiteStatus'])) {
-                $pub = $payload;
-            }
-            if (!is_array($pub)) {
-                continue;
-            }
-
+        foreach (self::statusPublications($publication) as $pub) {
+            $publicationTime = is_string($pub['publicationTime'] ?? null) ? $pub['publicationTime'] : '';
             foreach (DatexEnergySitesBuilder::listOfMaps($pub['energyInfrastructureSiteStatus'] ?? []) as $site) {
                 $siteId = (string) ($site['reference']['idG'] ?? '');
                 foreach (DatexEnergySitesBuilder::listOfMaps($site['energyInfrastructureStationStatus'] ?? []) as $station) {
@@ -95,6 +105,7 @@ class DatexEnergyStatus
                             'evseId' => $evseId,
                             'status' => $status !== '' ? $status : 'unknown',
                             'lastUpdated' => $lastUpdated,
+                            'publicationTime' => $publicationTime,
                             'siteId' => $siteId,
                             'stationId' => $stationId,
                         ];
@@ -108,7 +119,7 @@ class DatexEnergyStatus
 
     /**
      * @param array<string, mixed> $cache
-     * @param list<array{evseId: string, status: string, lastUpdated: string, siteId: string, stationId: string}> $points
+     * @param list<array{evseId: string, status: string, lastUpdated: string, publicationTime?: string, siteId: string, stationId: string}> $points
      * @return array<string, mixed>
      */
     public static function applyPacketToCache(array $cache, array $points, string $packetType, string $lastModified, string $publicationTime = ''): array
@@ -116,32 +127,52 @@ class DatexEnergyStatus
         $previous = is_array($cache['points'] ?? null) ? $cache['points'] : [];
         $byEvse = $previous;
         $snapshot = strcasecmp($packetType, 'SNAPSHOT') === 0;
-        // A late retry from before the latest baseline must not resurrect removals.
-        $stale = $publicationTime !== '' && self::isOlder($publicationTime, (string) ($cache['snapshotTime'] ?? ''));
-        if (!$stale) {
-            if ($snapshot) {
-                $byEvse = [];
-                if ($publicationTime !== '') {
-                    // Preserve even newly added EVSEs when a delayed snapshot is
-                    // older than point updates already received by push or pull.
-                    foreach ($previous as $id => $point) {
-                        if (self::isOlder($publicationTime, $point['lastUpdated'])) {
-                            $byEvse[$id] = $point;
-                        }
-                    }
-                    $cache['snapshotTime'] = $publicationTime;
-                }
-            }
-            foreach ($points as $point) {
-                $existing = $byEvse[$point['evseId']] ?? $previous[$point['evseId']] ?? null;
-                $byEvse[$point['evseId']] = is_array($existing) && self::isOlder($point['lastUpdated'], $existing['lastUpdated'])
-                    ? $existing
-                    : $point;
+        $baseline = (string) ($cache['snapshotTime'] ?? '');
+        $latest = $publicationTime;
+        foreach ($points as $point) {
+            $time = $point['publicationTime'] ?? '';
+            if ($time !== '' && $time !== $latest && !self::isOlder($time, $latest)) {
+                $latest = $time;
             }
         }
 
-        if ($publicationTime !== '' && !self::isOlder($publicationTime, (string) ($cache['latestPublicationTime'] ?? ''))) {
-            $cache['latestPublicationTime'] = $publicationTime;
+        // A snapshot replaces the set once, even when split across payloads.
+        if ($snapshot && ($latest === '' || !self::isOlder($latest, $baseline))) {
+            $byEvse = [];
+            if ($latest !== '') {
+                foreach ($previous as $id => $point) {
+                    // Caches written before publication tracking only have lastUpdated.
+                    $observed = ($point['publicationTime'] ?? '') ?: $point['lastUpdated'];
+                    if (self::isOlder($latest, $observed)) {
+                        $byEvse[$id] = $point;
+                    }
+                }
+                $cache['snapshotTime'] = $latest;
+            }
+        }
+
+        foreach ($points as $point) {
+            $time = $point['publicationTime'] ?? $publicationTime;
+            if ($time !== '' && self::isOlder($time, $baseline)) {
+                continue;
+            }
+
+            $id = $point['evseId'];
+            $existing = $byEvse[$id] ?? $previous[$id] ?? null;
+            // Presence and status have independent clocks. A later observation
+            // can confirm an EVSE even when its station value is older.
+            $observed = $existing['publicationTime'] ?? '';
+            $olderObservation = self::isOlder($time, $observed);
+            if ($existing !== null && (self::isOlder($point['lastUpdated'], $existing['lastUpdated'])
+                || ($point['lastUpdated'] === $existing['lastUpdated'] && $olderObservation))) {
+                $point = $existing;
+            }
+            $point['publicationTime'] = $olderObservation ? $observed : $time;
+            $byEvse[$id] = $point;
+        }
+
+        if ($latest !== '' && !self::isOlder($latest, (string) ($cache['latestPublicationTime'] ?? ''))) {
+            $cache['latestPublicationTime'] = $latest;
         }
         $cache['points'] = $byEvse;
         $cache['packetType'] = $packetType;
@@ -172,7 +203,7 @@ class DatexEnergyStatus
 
     /**
      * @param array<string, mixed> $featureCollection
-     * @param array<string, array{evseId: string, status: string, lastUpdated: string, siteId: string, stationId: string}> $statusByEvse
+     * @param array<string, array{evseId: string, status: string, lastUpdated: string, publicationTime?: string, siteId: string, stationId: string}> $statusByEvse
      * @return array{featureCollection: array<string, mixed>, matched: int, unmatched: int}
      */
     public static function mergeStatusIntoFeatureCollection(array $featureCollection, array $statusByEvse): array
@@ -252,7 +283,7 @@ class DatexEnergyStatus
 
     /**
      * @param array<string, mixed> $properties
-     * @param list<array{evseId: string, status: string, lastUpdated: string, siteId: string, stationId: string}> $pointStatuses
+     * @param list<array{evseId: string, status: string, lastUpdated: string, publicationTime?: string, siteId: string, stationId: string}> $pointStatuses
      * @return array<string, mixed>
      */
     private static function applyStatusProperties(array $properties, array $pointStatuses): array
