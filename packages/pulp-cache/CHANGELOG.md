@@ -2,7 +2,7 @@
 
 All notable changes to `mapsight/pulp-cache` are documented here.
 
-## Unreleased
+## 1.2.0 - 2026-12-07
 
 ### Changed
 

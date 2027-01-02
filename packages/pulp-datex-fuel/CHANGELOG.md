@@ -2,10 +2,7 @@
 
 All notable changes to `mapsight/pulp-datex-fuel` are documented here.
 
-## Unreleased
-
-### Added
-
+## 1.2.0 - 2026-12-07
 
 ### Changed
 

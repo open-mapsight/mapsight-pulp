@@ -2,7 +2,7 @@
 
 All notable changes to `mapsight/pulp-gtfs` are documented here.
 
-## Unreleased
+## 1.3.0 - 2026-12-07
 
 ### Changed
 

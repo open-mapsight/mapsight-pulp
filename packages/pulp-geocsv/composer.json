@@ -32,6 +32,9 @@
         "mapsight/pulp": "*",
         "phayes/geophp": "^1"
     },
+    "conflict": {
+        "mapsight/pulp": "<1.5"
+    },
     "require-dev": {
         "roave/security-advisories": "dev-latest",
         "phpunit/phpunit": "^11.0"
