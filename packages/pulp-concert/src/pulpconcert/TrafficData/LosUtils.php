@@ -8,6 +8,7 @@ use function json_encode;
 
 use OpenMapsight\pulpconcert\TrafficData\Model\Counter;
 use OpenMapsight\pulpconcert\TrafficData\Model\CounterCountDatum;
+use OpenMapsight\pulpconcert\TrafficData\Model\Los;
 use OpenMapsight\pulpconcert\TrafficData\Model\LosTable;
 use OpenMapsight\pulpconcert\TrafficData\Model\LosTableAlgorithm;
 use SimpleXMLElement;
@@ -248,6 +249,99 @@ class LosUtils
         }
 
         return $i - 1;
+    }
+
+    /**
+     * Human-readable LOS label (`de` or `en`).
+     */
+    public static function label(int|string|null $los, string $lang = 'de'): string
+    {
+        $value = is_numeric($los) ? (int) $los : Los::LOS_VALUE_UNKNOWN;
+
+        if (strtolower($lang) === 'en') {
+            return match ($value) {
+                Los::LOS_VALUE_FREE => 'Free',
+                Los::LOS_VALUE_SLOW, Los::LOS_VALUE_SLOWER, Los::LOS_VALUE_SLOWEST => 'Slow traffic',
+                Los::LOS_VALUE_JAM => 'Traffic jam',
+                default => 'Unknown',
+            };
+        }
+
+        return match ($value) {
+            Los::LOS_VALUE_FREE => 'Frei',
+            Los::LOS_VALUE_SLOW, Los::LOS_VALUE_SLOWER, Los::LOS_VALUE_SLOWEST => 'zäh fließender Verkehr',
+            Los::LOS_VALUE_JAM => 'Stau',
+            default => 'Unbekannt',
+        };
+    }
+
+    /**
+     * Canonical Concert `trafficSituation` code (`Frei`, `Zaehfliessend`, `Stau`, `Unbekannt`).
+     */
+    public static function trafficSituation(int|string|null $los): string
+    {
+        $value = is_numeric($los) ? (int) $los : Los::LOS_VALUE_UNKNOWN;
+
+        return match ($value) {
+            Los::LOS_VALUE_FREE => 'Frei',
+            Los::LOS_VALUE_SLOW, Los::LOS_VALUE_SLOWER, Los::LOS_VALUE_SLOWEST => 'Zaehfliessend',
+            Los::LOS_VALUE_JAM => 'Stau',
+            default => 'Unbekannt',
+        };
+    }
+
+    /**
+     * Comparator for sorting GeoJSON LOS features by severity (`unknown` first, then `free` .. `jam`)
+     * so more severe congestion renders on top.
+     *
+     * @param array<string, mixed> $a
+     * @param array<string, mixed> $b
+     */
+    public static function compareFeatures(array $a, array $b): int
+    {
+        return self::sortRank($a['properties']['los'] ?? null) <=> self::sortRank($b['properties']['los'] ?? null);
+    }
+
+    /**
+     * Wrap a LineString geometry into a GeometryCollection with start point
+     * (and end point when `$direction === 'doubleSided'`) for jam endpoint markers.
+     *
+     * @param array<string, mixed> $geometry
+     * @return array<string, mixed>
+     */
+    public static function jamGeometryWithEndpoints(array $geometry, ?string $direction = null): array
+    {
+        $coords = is_array($geometry['coordinates'] ?? null) ? $geometry['coordinates'] : [];
+        if ($coords === []) {
+            return $geometry;
+        }
+
+        $first = reset($coords);
+        $geometries = [
+            ['type' => 'Point', 'coordinates' => $first],
+            $geometry,
+        ];
+
+        if ($direction === 'doubleSided') {
+            $last = end($coords);
+            $geometries[] = ['type' => 'Point', 'coordinates' => $last];
+        }
+
+        return [
+            'type' => 'GeometryCollection',
+            'geometries' => $geometries,
+        ];
+    }
+
+    private static function sortRank(mixed $los): int
+    {
+        if (!is_numeric($los)) {
+            return -1;
+        }
+
+        $value = (int) $los;
+
+        return $value === Los::LOS_VALUE_UNKNOWN ? -1 : $value;
     }
 
     /**

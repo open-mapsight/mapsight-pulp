@@ -101,6 +101,63 @@ class Utils
         return $data;
     }
 
+    /**
+     * Make `feature.id` and `properties.id` the same string without losing information.
+     *
+     * - One side set: copy it to the other side.
+     * - Both set and equal after string conversion (`12` and `"12"`): store both as the string.
+     * - Both set and different: leave both untouched, unless `$prefer` names the side that wins
+     *   (`"feature"` or `"properties"`).
+     * - Neither set: leave the feature untouched.
+     *
+     * Only non-empty strings and integers count as ids.
+     *
+     * @param 'feature'|'properties'|null $prefer
+     */
+    public static function syncFeatureIds(array $feature, ?string $prefer = null): array
+    {
+        if ($prefer !== null && $prefer !== 'feature' && $prefer !== 'properties') {
+            throw new RuntimeException('Unknown id preference "' . $prefer . '"; use "feature", "properties" or null');
+        }
+
+        $properties = is_array($feature['properties'] ?? null) ? $feature['properties'] : [];
+        $featureId = self::scalarId($feature['id'] ?? null);
+        $propertyId = self::scalarId($properties['id'] ?? null);
+
+        if ($featureId === null && $propertyId === null) {
+            return $feature;
+        }
+
+        if ($featureId !== null && $propertyId !== null && $featureId !== $propertyId) {
+            if ($prefer === null) {
+                return $feature;
+            }
+
+            $id = $prefer === 'feature' ? $featureId : $propertyId;
+        } else {
+            $id = $featureId ?? $propertyId;
+        }
+
+        $feature['id'] = $id;
+        $properties['id'] = $id;
+        $feature['properties'] = $properties;
+
+        return $feature;
+    }
+
+    private static function scalarId(mixed $value): ?string
+    {
+        if (is_int($value)) {
+            return (string) $value;
+        }
+
+        if (is_string($value) && $value !== '') {
+            return $value;
+        }
+
+        return null;
+    }
+
     public static function isErrorFeature(array $feat): bool
     {
         return isset($feat['properties']['isError']) && $feat['properties']['isError'] === true;

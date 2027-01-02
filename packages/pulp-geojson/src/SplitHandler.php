@@ -14,21 +14,33 @@ class SplitHandler extends AbstractHandler
 {
     protected array $result = [];
     protected ?string $projection = null;
+    protected array $members = [];
 
     protected function getConstructorParamDefs(): array
     {
-        return ['cb'];
+        return [
+            'cb',
+            [
+                'key' => 'options',
+                'default' => [
+                    'ensure' => [],
+                    'members' => [],
+                ],
+                'handler' => 'merge',
+            ],
+        ];
     }
 
     protected function createFile($fileName): void
     {
-        $this->result[$fileName] = GeoJsonReproject::setProjection(
-            [
-                'type' => 'FeatureCollection',
-                'features' => [],
-            ],
-            $this->projection
-        );
+        $content = [
+            'type' => 'FeatureCollection',
+            'features' => [],
+        ];
+
+        $this->result[$fileName] = $this->projection !== null
+            ? GeoJsonReproject::setProjection($content, $this->projection)
+            : $content;
     }
 
     protected function addFeatureToFile($fileName, $feature): void
@@ -52,8 +64,18 @@ class SplitHandler extends AbstractHandler
         $data = $file->content;
         $this->projection = GeoJsonReproject::getProjection($data);
 
+        foreach ($this->cp->options['members'] ?? [] as $member) {
+            if (array_key_exists($member, $data)) {
+                $this->members[$member] = $data[$member];
+            }
+        }
+
         foreach ($data['features'] as $feature) {
             $fileNames = $this->cp->cb($feature);
+
+            if ($fileNames === null) {
+                continue;
+            }
 
             if (is_string($fileNames)) {
                 $fileNames = [$fileNames];
@@ -67,9 +89,15 @@ class SplitHandler extends AbstractHandler
 
     public function onEnd(): void
     {
+        foreach ($this->cp->options['ensure'] ?? [] as $fileName) {
+            if (!array_key_exists($fileName, $this->result)) {
+                $this->createFile($fileName);
+            }
+        }
+
         foreach ($this->result as $fileName => $content) {
             $file = new File($fileName);
-            $file->content = $content;
+            $file->content = $content + $this->members;
             $this->pushFile($file);
         }
     }

@@ -25,8 +25,7 @@
         "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-concert"
     },
     "require": {
-        "php": "^8.2",
-        "symfony/polyfill-php83": "^1.37",
+        "php": "^8.3",
         "symfony/polyfill-php84": "^1.37",
         "symfony/polyfill-php85": "^1.37",
         "ext-dom": "*",
@@ -34,6 +33,10 @@
         "ext-simplexml": "*",
         "mapsight/pulp": "*",
         "proj4php/proj4php": "^2.0"
+    },
+    "suggest": {
+        "ext-soap": "Required when using PulpConcert::srcOcpi2() in direct SOAP mode or Ocpi2SoapRelay with its default SOAP caller.",
+        "mapsight/pulp-soap": "Required when using PulpConcert::srcOcpi2() in direct SOAP mode."
     },
     "require-dev": {
         "roave/security-advisories": "dev-latest",
@@ -60,7 +63,7 @@
     },
     "config": {
         "platform": {
-            "php": "8.2.0"
+            "php": "8.3.0"
         }
     },
     "archive": {
@@ -68,7 +71,8 @@
             "*",
             ".*",
             "!/src/*",
-            "!/composer.json"
+            "!/composer.json",
+            "!/LICENSE"
         ]
     }
 }

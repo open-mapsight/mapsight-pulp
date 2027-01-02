@@ -24,14 +24,16 @@
         "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-geocsv"
     },
     "require": {
-        "php": "^8.2",
-        "symfony/polyfill-php83": "^1.37",
+        "php": "^8.3",
         "symfony/polyfill-php84": "^1.37",
         "symfony/polyfill-php85": "^1.37",
         "ext-json": "*",
         "mapsight/geojson-reproject": "*",
         "mapsight/pulp": "*",
         "phayes/geophp": "^1"
+    },
+    "conflict": {
+        "mapsight/pulp": "<1.5"
     },
     "require-dev": {
         "roave/security-advisories": "dev-latest",
@@ -50,7 +52,7 @@
     },
     "config": {
         "platform": {
-            "php": "8.2.0"
+            "php": "8.3.0"
         }
     },
     "archive": {
@@ -58,7 +60,8 @@
             "*",
             ".*",
             "!/src/*",
-            "!/PulpGeoCSV.php"
+            "!/PulpGeoCSV.php",
+            "!/LICENSE"
         ]
     }
 }

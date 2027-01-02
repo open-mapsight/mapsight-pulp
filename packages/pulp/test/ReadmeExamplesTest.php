@@ -35,6 +35,39 @@ class ReadmePrefixHandler extends AbstractHandler
     }
 }
 
+/**
+ * Stands in for `PulpGeoJSON::merge()` in the `when` example: joins all contents into one
+ * file and fails on content that is not an array.
+ */
+class ReadmeMergeStandInHandler extends AbstractHandler
+{
+    private array $items = [];
+
+    protected function getConstructorParamDefs(): array
+    {
+        return ['fileName'];
+    }
+
+    public function onFile(File $file): void
+    {
+        $item = json_decode($file->content, true);
+        if (!is_array($item)) {
+            throw new RuntimeException('Not GeoJSON: ' . $file->fileName);
+        }
+
+        $this->items[] = $item;
+    }
+
+    public function onEnd(): void
+    {
+        usort($this->items, static fn(array $a, array $b): int => $a['id'] <=> $b['id']);
+
+        $merged = new File($this->cp->fileName);
+        $merged->content = json_encode($this->items, JSON_THROW_ON_ERROR);
+        $this->pushFile($merged);
+    }
+}
+
 class ReadmeExamplesTest extends TestCase
 {
     private string $originalCwd;
@@ -327,6 +360,107 @@ class ReadmeExamplesTest extends TestCase
         $this->assertSame('json-json', $results[0]->content);
         $this->assertSame('xml-xml', $results[1]->content);
         $this->assertSame('other', $results[2]->content);
+    }
+
+    public function testManifestExample(): void
+    {
+        $workspace = $this->createWorkspace();
+        mkdir($workspace . '/build/feeds', 0o777, true);
+        file_put_contents($workspace . '/build/feeds/parks.json', '{"parks":[]}');
+        file_put_contents($workspace . '/build/feeds/stops.json', '[]');
+
+        Pulp::start()
+            ->pipe(Pulp::src('.*\.json', $workspace . '/build/feeds'))
+            ->pipe(Pulp::dest($workspace . '/public/feeds'))
+            ->pipe(Pulp::manifest(
+                'index.json',
+                static fn(File $file): array => ['href' => $file->fileName, 'bytes' => strlen($file->content)],
+                static fn(array $entries): array => ['version' => 1, 'feeds' => $entries],
+            ))
+            ->pipe(Pulp::filter(static fn(File $file): bool => $file->fileName === 'index.json'))
+            // stands in for PulpJSON::encodeJSON(), which pulp core does not depend on
+            ->pipe(Pulp::map(static function (File $file): File {
+                $file->content = json_encode($file->content, JSON_THROW_ON_ERROR);
+
+                return $file;
+            }))
+            ->pipe(Pulp::dest($workspace . '/public/feeds'))
+            ->run();
+
+        $index = json_decode(file_get_contents($workspace . '/public/feeds/index.json'), true);
+        $this->assertSame(1, $index['version']);
+        $feeds = $index['feeds'];
+        usort($feeds, static fn(array $a, array $b): int => $a['href'] <=> $b['href']);
+        $this->assertSame([['href' => 'parks.json', 'bytes' => 12], ['href' => 'stops.json', 'bytes' => 2]], $feeds);
+        $this->assertSame('{"parks":[]}', file_get_contents($workspace . '/public/feeds/parks.json'));
+    }
+
+    public function testWhenExample(): void
+    {
+        $workspace = $this->createWorkspace();
+        mkdir($workspace . '/input/stops', 0o777, true);
+        file_put_contents($workspace . '/input/lines.geojson', '{"lines":[]}');
+        file_put_contents($workspace . '/input/stops/a.geojson', '{"id":1}');
+        file_put_contents($workspace . '/input/stops/b.geojson', '{"id":2}');
+
+        $run = static function (bool $verbose) use ($workspace): void {
+            Pulp::start()
+                ->pipe(Pulp::src('.*\.geojson', $workspace . '/input'))
+                ->pipe(Pulp::when($verbose, static fn(Pulp $p): Pulp => $p->pipe(Pulp::debug())))
+                ->pipe(Pulp::when(
+                    static fn(File $file): bool => str_starts_with($file->fileName, 'stops/'),
+                    static fn(Pulp $p): Pulp => $p->pipe(new ReadmeMergeStandInHandler('stops.geojson')),
+                    ['skipExceptions' => true, 'logSkipExceptions' => false],
+                ))
+                ->pipe(Pulp::dest($workspace . '/output'))
+                ->run();
+        };
+
+        $run(false);
+
+        $this->assertSame('[{"id":1},{"id":2}]', file_get_contents($workspace . '/output/stops.geojson'));
+        $this->assertSame('{"lines":[]}', file_get_contents($workspace . '/output/lines.geojson'));
+        $this->assertFileDoesNotExist($workspace . '/output/stops');
+
+        file_put_contents($workspace . '/input/stops/b.geojson', 'broken');
+        file_put_contents($workspace . '/input/lines.geojson', '{"lines":[1]}');
+        ob_start();
+
+        try {
+            $run(true);
+        } finally {
+            $debugOutput = ob_get_clean();
+        }
+
+        $this->assertStringContainsString('"stops/b.geojson"', $debugOutput);
+        $this->assertSame('[{"id":1},{"id":2}]', file_get_contents($workspace . '/output/stops.geojson'), 'last good copy stays');
+        $this->assertSame('{"lines":[1]}', file_get_contents($workspace . '/output/lines.geojson'));
+    }
+
+    public function testWhenKeepInputExample(): void
+    {
+        $file = static function (string $fileName, string $content): File {
+            $file = new File($fileName);
+            $file->content = $content;
+
+            return $file;
+        };
+
+        $run = static fn(bool $withReport, string $second = '{"id":2}'): array => array_map(
+            static fn(File $f): string => $f->fileName,
+            Pulp::start()
+                ->pipe(Pulp::when(
+                    $withReport,
+                    // stands in for a handler that builds one report from all files
+                    static fn(Pulp $p): Pulp => $p->pipe(new ReadmeMergeStandInHandler('report.json')),
+                    ['keepInput' => true, 'skipExceptions' => true, 'logSkipExceptions' => false],
+                ))
+                ->run([$file('a.json', '{"id":1}'), $file('b.json', $second)])
+        );
+
+        $this->assertSame(['a.json', 'b.json'], $run(false));
+        $this->assertSame(['a.json', 'b.json', 'report.json'], $run(true));
+        $this->assertSame(['a.json', 'b.json'], $run(true, 'broken'), 'a failing report does not hold back the files');
     }
 
     public function testReadTransformWritePattern(): void

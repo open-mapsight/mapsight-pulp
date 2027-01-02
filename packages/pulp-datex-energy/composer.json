@@ -20,10 +20,13 @@
         }
     ],
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "ext-json": "*",
         "mapsight/pulp": "*",
         "mapsight/pulp-mobilithek": "*"
+    },
+    "suggest": {
+        "mapsight/pulp-json": "Decode GeoJSON files before combineCoincident()"
     },
     "autoload": {
         "classmap": [
@@ -40,7 +43,8 @@
             "!/src/*",
             "!/PulpDatexEnergy.php",
             "!/README.md",
-            "!/CHANGELOG.md"
+            "!/CHANGELOG.md",
+            "!/LICENSE"
         ]
     }
 }

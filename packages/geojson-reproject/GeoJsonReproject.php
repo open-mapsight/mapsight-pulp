@@ -12,13 +12,27 @@ class GeoJsonReproject
 {
     private static ?Proj4php $proj4php = null;
 
-    private static function getProj4Php(): ?Proj4php
+    /** @var array<string, Proj> */
+    private static array $projCache = [];
+
+    private static function getProj4Php(): Proj4php
     {
-        if (is_null(self::$proj4php)) {
-            self::$proj4php = new Proj4php();
-        }
+        self::$proj4php ??= new Proj4php();
 
         return self::$proj4php;
+    }
+
+    private static function getProj(string $projection): Proj
+    {
+        if (!isset(self::$projCache[$projection])) {
+            if (count(self::$projCache) >= 64) {
+                self::$projCache = [];
+            }
+
+            self::$projCache[$projection] = new Proj($projection, self::getProj4Php());
+        }
+
+        return self::$projCache[$projection];
     }
 
     public static function getProjection(array $data): ?string
@@ -74,6 +88,22 @@ class GeoJsonReproject
     }
 
     /**
+     * Reproject a single GeoJSON Feature or Geometry without adding a top-level `crs` member.
+     *
+     * @param array<string, mixed> $feature
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    public static function reprojectFeature(array $feature, string $destinationProjection = 'EPSG:4326', array $options = []): array
+    {
+        $options['destProj'] = $destinationProjection;
+        $srcProj = $options['srcProj'] ?? 'EPSG:4326';
+
+        return self::reprojectData($feature, $srcProj, $options);
+    }
+
+    /**
      * @param mixed  $data
      * @param string $sourceProjection
      * @param array  $options
@@ -102,7 +132,9 @@ class GeoJsonReproject
                 break;
 
             case 'Feature':
-                $data['geometry'] = self::reprojectData($data['geometry'], $sourceProjection, $options);
+                if (array_key_exists('geometry', $data)) {
+                    $data['geometry'] = self::reprojectData($data['geometry'], $sourceProjection, $options);
+                }
                 break;
 
             case 'GeometryCollection':
@@ -128,6 +160,10 @@ class GeoJsonReproject
                 break;
 
             default:
+                if ($data === []) {
+                    return [];
+                }
+
                 $isPoint = !is_array($data[0]);
 
                 if ($isPoint) {
@@ -152,8 +188,8 @@ class GeoJsonReproject
         $proj4php = self::getProj4Php();
 
         return $proj4php->transform(
-            new Proj($sourceProjection, $proj4php),
-            new Proj($destinationProjection, $proj4php),
+            self::getProj($sourceProjection),
+            self::getProj($destinationProjection),
             new Point($coordinates[0], $coordinates[1], $coordinates[2])
         );
     }

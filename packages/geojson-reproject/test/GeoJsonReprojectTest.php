@@ -55,4 +55,46 @@ class GeoJsonReprojectTest extends TestCase
         $this->assertEqualsWithDelta(52.5, $result['features'][0]['geometry']['coordinates'][1], 0.000001);
         $this->assertEqualsWithDelta(7, $result['features'][0]['geometry']['coordinates'][2], 0.000001);
     }
+
+    public function testReprojectFeatureOmitsTopLevelCrsAndRespectsNestedCrs(): void
+    {
+        $feature = [
+            'type' => 'Feature',
+            'crs' => [
+                'type' => 'name',
+                'properties' => [
+                    'name' => 'EPSG:4326',
+                ],
+            ],
+            'properties' => ['name' => 'Point A'],
+            'geometry' => [
+                'type' => 'Point',
+                'coordinates' => [8.8283762937166, 53.029189074201],
+            ],
+        ];
+
+        $result = GeoJsonReproject::reprojectFeature($feature, 'EPSG:900913', [
+            'includeZCoordinate' => false,
+        ]);
+
+        $this->assertArrayNotHasKey('crs', $result);
+        $this->assertEqualsWithDelta(982770.3535479398, $result['geometry']['coordinates'][0], 0.00001);
+        $this->assertEqualsWithDelta(6988398.9352331636, $result['geometry']['coordinates'][1], 0.00001);
+    }
+
+    public function testReprojectFeatureHandlesMissingOrNullGeometry(): void
+    {
+        $withoutGeom = [
+            'type' => 'Feature',
+            'properties' => ['name' => 'NoGeom'],
+        ];
+        $withNullGeom = [
+            'type' => 'Feature',
+            'geometry' => null,
+            'properties' => ['name' => 'NullGeom'],
+        ];
+
+        $this->assertSame($withoutGeom, GeoJsonReproject::reprojectFeature($withoutGeom, 'EPSG:3857'));
+        $this->assertSame($withNullGeom, GeoJsonReproject::reprojectFeature($withNullGeom, 'EPSG:3857'));
+    }
 }

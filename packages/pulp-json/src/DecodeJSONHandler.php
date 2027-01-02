@@ -48,7 +48,7 @@ class DecodeJSONHandler extends AbstractHandler
             }
         } catch (Throwable $err) {
             $err = new RuntimeException(
-                'Decoding json file "' . $this->cp->fileName . '" failed',
+                'Decoding json file "' . $file->fileName . '" failed',
                 0,
                 $err
             );

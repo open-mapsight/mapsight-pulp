@@ -40,6 +40,9 @@ class FromCsvHandler extends AbstractHandler
         // but those ARE under the control of the creator
 
         foreach ($itemsRow as $i => $value) {
+            if (!array_key_exists($i, $columns)) {
+                continue;
+            }
             $key = $columns[$i];
 
             switch ($key) {

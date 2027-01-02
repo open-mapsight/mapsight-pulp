@@ -1,0 +1,138 @@
+/*
+ * Bridge from @mapsight/ui to the shell tokens: maps the `--ms3-*` colour tokens
+ * and the OpenLayers control properties onto `--msa-*`, so a Mapsight map, list
+ * and details follow the shell's light/dark theme and brand.
+ *
+ * Load after the @mapsight/ui CSS and compile @mapsight/ui with
+ * `$ms3-future-v8-themedSurfaces: true` and `$ms3-future-v8-themedIcons: true`.
+ */
+
+:root {
+	--ms3-primary-color: var(--msa-text);
+	--ms3-inverted-primary-color: var(--msa-surface);
+	--ms3-secondary-color: var(--msa-muted);
+	--ms3-tertiary-color: var(--msa-muted);
+	--ms3-theme-color-a: var(--msa-fill);
+	--ms3-theme-color-b: var(--msa-error-text);
+	--ms3-background-color: var(--msa-surface);
+	--ms3-background-color-offset: var(--msa-subtle);
+	--ms3-background-color-offset-2: var(--msa-hover);
+	--ms3-page-background-color: var(--msa-surface);
+	--ms3-background-highlight-color: var(--msa-accent-soft);
+	--ms3-foreground-color: var(--msa-text);
+	--ms3-place-actions-fg: var(--msa-text);
+	--ms3-outbound-fg: var(--msa-link);
+	--ms3-border-color: var(--msa-border);
+	--ms3-table-line-color: var(--msa-line);
+	--ms3-tooltip-background-color: var(--msa-raised);
+	--ms3-tooltip-border-color: var(--msa-border);
+	--ms3-attributions-background-color: color-mix(
+		in srgb,
+		var(--msa-surface) 88%,
+		transparent
+	);
+	--ms3-map-background-color: var(--msa-subtle);
+	--ms3-border-radius: var(--msa-radius);
+	/* Sits on light tiles and on panels: 3:1 against both in either theme. */
+	--ms3-focus-ring-color: #2d4b5c;
+	--ms3-scrollbar-track-color: transparent;
+	--ms3-scrollbar-thumb: color-mix(in srgb, var(--msa-text) 28%, transparent);
+	--ms3-scrollbar-thumb-hover: color-mix(
+		in srgb,
+		var(--msa-text) 45%,
+		transparent
+	);
+
+	--ol-background-color: var(--msa-surface);
+	--ol-accent-background-color: var(--msa-subtle);
+	--ol-subtle-background-color: color-mix(
+		in srgb,
+		var(--msa-text) 20%,
+		transparent
+	);
+	--ol-partial-background-color: color-mix(
+		in srgb,
+		var(--msa-surface) 80%,
+		transparent
+	);
+	--ol-foreground-color: var(--msa-text);
+	--ol-subtle-foreground-color: var(--msa-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--ms3-focus-ring-color: #4f86a3;
+	}
+}
+
+:root[data-theme="dark"] {
+	--ms3-focus-ring-color: #4f86a3;
+}
+
+.ms3-wrapper,
+.ms3-modal__inner,
+.ms3-list-options__popover {
+	color: var(--ms3-primary-color);
+	font-family: var(--msa-font);
+}
+
+/*
+ * Hosted in `shell.main`, the in-flow views fill the main area: the list docks
+ * beside the map on desktop and the page scrolls under the map on phones.
+ * Use `desktop`/`mobile`. Mapsight's `fullscreen` and `mapOnly` views are modal
+ * overlays (focus trap, rest of the page inert) and would lock out the shell.
+ */
+.msa-main {
+	isolation: isolate;
+	overflow: hidden;
+}
+
+.msa-main .ms3-wrapper {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.msa-main .ms3-wrapper--desktop {
+	display: grid;
+	grid-template-columns: minmax(260px, var(--msa-list-width, 360px)) minmax(
+			0,
+			1fr
+		);
+}
+
+.msa-main .ms3-wrapper--desktop > .ms3-main-container {
+	grid-area: 1 / 2;
+	min-height: 0;
+}
+
+.msa-main .ms3-wrapper--desktop > .ms3-additional-container {
+	grid-area: 1 / 1;
+	min-height: 0;
+	overflow-y: auto;
+	border-inline-end: 1px solid var(--msa-line);
+}
+
+.msa-main .ms3-wrapper--desktop .ms3-map-row,
+.msa-main .ms3-wrapper--desktop .ms3-map-wrapper {
+	height: 100%;
+	min-height: 0;
+	max-height: none;
+}
+
+.msa-main .ms3-wrapper--mobile {
+	overflow-y: auto;
+}
+
+/* Rows scrolled into view stop below the sticky list header. */
+.msa-main .ms3-list__item {
+	scroll-margin-top: var(--msa-list-header-height, 72px);
+}
+
+/*
+ * The fixed viewport toggle switches the mobile view to `mapOnly`, a modal
+ * overlay that makes the shell inert. In-flow mobile already shows map and
+ * list together.
+ */
+.msa-main .ms3-viewport-button--mobile-view-toggle {
+	display: none;
+}

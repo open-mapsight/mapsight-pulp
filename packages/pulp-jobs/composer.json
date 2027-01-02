@@ -1,0 +1,61 @@
+{
+    "name": "mapsight/pulp-jobs",
+    "description": "Named, scheduled Pulp jobs with run history, pause/resume and console commands that work standalone, with systemd timers, Laravel and Symfony.",
+    "type": "library",
+    "keywords": [
+        "mapsight",
+        "pulp",
+        "jobs",
+        "scheduler",
+        "cron",
+        "systemd"
+    ],
+    "homepage": "https://github.com/open-mapsight/mapsight-pulp",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Paul Golmann",
+            "email": "mail@pje-web.de",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/open-mapsight/mapsight-pulp/issues",
+        "source": "https://github.com/open-mapsight/mapsight-pulp/tree/main/packages/pulp-jobs"
+    },
+    "require": {
+        "php": "^8.3",
+        "dragonmantank/cron-expression": "^3.3",
+        "mapsight/pulp": "*",
+        "psr/log": "^2.0 || ^3.0",
+        "symfony/console": "^6.4 || ^7.0 || ^8.0",
+        "symfony/process": "^6.4 || ^7.0 || ^8.0"
+    },
+    "conflict": {
+        "mapsight/pulp": "<1.5"
+    },
+    "suggest": {
+        "mapsight/pulp-laravel": "Runs the jobs from Laravel's scheduler and queue, with run history in the database.",
+        "symfony/scheduler": "Runs the jobs from Symfony Scheduler through JobScheduleProvider and RunJobMessageHandler."
+    },
+    "autoload": {
+        "psr-4": {
+            "OpenMapsight\\pulpjobs\\": "src"
+        }
+    },
+    "bin": [
+        "bin/pulp-jobs"
+    ],
+    "archive": {
+        "exclude": [
+            "*",
+            ".*",
+            "!/src/*",
+            "!/bin/*",
+            "!/web/*",
+            "!/README.md",
+            "!/CHANGELOG.md",
+            "!/LICENSE"
+        ]
+    }
+}
